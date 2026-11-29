@@ -8,28 +8,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
     rel="stylesheet" />
   <style>
     :root {
-      --bg-top: #fbfaff;
-      --bg-mid: #f3eeff;
-      --bg-bot: #eae3ff;
-      --surface: rgba(255, 255, 255, 0.92);
-      --surface-solid: #ffffff;
-      --surface-hover: #ffffff;
-      --border: rgba(124, 58, 237, 0.16);
-      --border-strong: rgba(124, 58, 237, 0.42);
-      --text: #17112b;
-      --text-muted: #5e5480;
-      --accent: #7c3aed;
-      --accent-glow: rgba(124, 58, 237, 0.26);
-      --accent-2: #6d28d9;
-      --success: #16a34a;
-      --danger: #dc2626;
-      --warn: #d97706;
-      --radius: 18px;
-      --font-sans: 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+      --bg-top: #05070c;
+      --bg-mid: #070a12;
+      --bg-bot: #05070c;
+      --surface: #0b0f1a;
+      --surface-solid: #0d1220;
+      --surface-hover: #111829;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(59, 130, 246, 0.45);
+      --text: #f8fafc;
+      --text-muted: #8b98b1;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --accent-2: #60a5fa;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 16px;
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
@@ -38,9 +38,9 @@
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(23, 17, 43, 0.48);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(3, 5, 10, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -75,11 +75,11 @@
       max-width: 520px;
       max-height: 88vh;
       overflow-y: auto;
-      border-radius: 22px;
+      border-radius: 20px;
       padding: 24px 24px 22px;
-      background: #ffffff;
+      background: #0d1220;
       border: 1px solid var(--border-strong);
-      box-shadow: 0 28px 70px rgba(109, 40, 217, 0.25);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
       position: relative;
       animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
       text-align: left;
@@ -104,7 +104,7 @@
       height: 32px;
       border-radius: 50%;
       border: 1px solid var(--border);
-      background: #f5f3ff;
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text-muted);
       font-size: 1.1rem;
       cursor: pointer;
@@ -159,81 +159,116 @@
 
     .container {
       width: 100%;
-      max-width: 920px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 24px 18px 64px;
+      padding: 24px 22px 72px;
     }
 
-    /* Top centered navbar */
+    /* PRIMEz-style Full-width 3-column Top Header */
     .navbar-wrap {
-      display: flex;
-      justify-content: center;
-      padding: 18px 16px 8px;
       position: sticky;
       top: 0;
       z-index: 30;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: linear-gradient(180deg, rgba(251, 250, 255, 0.9) 0%, rgba(251, 250, 255, 0.35) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 7, 12, 0.82);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
 
     .navbar {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 22px;
       display: flex;
       align-items: center;
-      gap: 20px;
-      padding: 8px 14px 8px 18px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--border);
-      box-shadow: 0 10px 30px rgba(109, 40, 217, 0.1);
+      justify-content: space-between;
+      gap: 18px;
       flex-wrap: wrap;
-      justify-content: center;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 9px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      letter-spacing: 0.02em;
-      color: var(--text);
-      padding-right: 8px;
-      border-right: 1px solid var(--border);
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+      color: #ffffff;
     }
 
-    .brand-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
+    .brand-shield {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #60a5fa;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .nav-link {
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 500;
       color: var(--text-muted);
-      transition: all 0.18s ease;
+      transition: color 0.16s ease, background 0.16s ease;
     }
 
     .nav-link:hover {
-      color: var(--accent-2);
-      background: rgba(124, 58, 237, 0.08);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .nav-link.active {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .nav-pill-outline {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .nav-pill-outline:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
       color: #fff;
-      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
-      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
+    }
+
+    .nav-pill-blue {
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 0 22px rgba(59, 130, 246, 0.45);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .nav-pill-blue:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.65);
     }
 
     /* Setup & Error Banners */
@@ -241,28 +276,28 @@
       margin: 18px auto 0;
       padding: 14px 18px;
       border-radius: var(--radius);
-      border: 1px solid rgba(217, 119, 6, 0.35);
-      background: #fffbeb;
-      color: #92400e;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
       font-size: 0.94rem;
       line-height: 1.6;
     }
 
     .banner.error {
-      border-color: rgba(220, 38, 38, 0.35);
-      background: #fef2f2;
-      color: #991b1b;
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fecaca;
     }
 
     .banner.success {
-      border-color: rgba(22, 163, 74, 0.35);
-      background: #f0fdf4;
-      color: #166534;
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.12);
+      color: #bbf7d0;
     }
 
     .banner code {
       font-family: var(--font-mono);
-      background: rgba(124, 58, 237, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       padding: 2px 6px;
       border-radius: 6px;
       font-size: 0.86em;
@@ -321,25 +356,25 @@
       gap: 6px;
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       letter-spacing: 0.02em;
-      background: #ede9fe;
-      color: #5b21b6;
-      border: 1px solid rgba(124, 58, 237, 0.22);
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.28);
       width: fit-content;
     }
 
     .pill.open {
-      background: #dcfce7;
-      color: #15803d;
-      border-color: rgba(22, 163, 74, 0.28);
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.28);
     }
 
     .pill.closed {
-      background: #fee2e2;
-      color: #b91c1c;
-      border-color: rgba(220, 38, 38, 0.25);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.28);
     }
 
     .chips {
@@ -351,10 +386,10 @@
     .chip {
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
-      background: #f5f3ff;
-      border: 1px solid rgba(124, 58, 237, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .card-title {
@@ -367,7 +402,7 @@
     .card-meta {
       margin-top: auto;
       padding-top: 10px;
-      border-top: 1px solid rgba(124, 58, 237, 0.1);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -380,7 +415,7 @@
       aspect-ratio: 16 / 9;
       border-radius: 12px;
       object-fit: cover;
-      background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+      background: #0d1220;
       border: 1px solid var(--border);
       transition: transform 0.25s ease;
     }
@@ -389,99 +424,206 @@
       transform: scale(1.02);
     }
 
-    /* Rexzy-style Marquee, Hero, Stats */
-    .marquee-bar {
-      overflow: hidden;
-      border-radius: 12px;
-      background: linear-gradient(90deg, #7c3aed 0%, #5b21b6 100%);
-      color: #fff;
-      padding: 9px 0;
-      margin-bottom: 18px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.24);
-    }
-
-    .marquee-track {
-      display: inline-block;
-      white-space: nowrap;
-      padding-left: 100%;
-      animation: marqueeScroll 22s linear infinite;
-    }
-
-    @keyframes marqueeScroll {
-      0% {
-        transform: translateX(0);
-      }
-
-      100% {
-        transform: translateX(-100%);
-      }
-    }
-
-    .hero-card {
-      position: relative;
-      overflow: hidden;
-      border-radius: 22px;
-      padding: 32px 26px;
-      margin-bottom: 18px;
-      background: linear-gradient(135deg, #ffffff 0%, #f3e8ff 55%, #ede9fe 100%);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 18px 46px rgba(109, 40, 217, 0.12);
-      display: flex;
+    /* PRIMEz-style Split Hero & Floating Showcase Card */
+    .prime-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 42px;
       align-items: center;
+      padding: 58px 0 54px;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .hero-eyebrow span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .hero-wordmark {
+      margin: 0 0 16px;
+      font-size: clamp(3.2rem, 6.8vw, 5.2rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      color: #ffffff;
+    }
+
+    .hero-wordmark .accent-z {
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      margin: 0 0 28px;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      max-width: 440px;
+    }
+
+    .hero-sub strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-ghost-dark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 11px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-ghost-dark:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .showcase-wrap {
+      position: relative;
+      padding: 18px 10px;
+    }
+
+    .showcase-card {
+      background: linear-gradient(180deg, #0d1322 0%, #090d18 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 20px;
+      padding: 32px 26px;
+      text-align: center;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      transform: rotate(-1.5deg);
+      transition: transform 0.28s ease, border-color 0.28s ease;
+    }
+
+    .showcase-card:hover {
+      transform: rotate(0deg) translateY(-2px);
+      border-color: rgba(59, 130, 246, 0.38);
+    }
+
+    .showcase-icon {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 14px;
+      border-radius: 11px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      color: #60a5fa;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+    }
+
+    .float-badge {
+      position: absolute;
+      z-index: 2;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: #0d1322;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .float-badge.top-left {
+      top: 4px;
+      left: -6px;
+      transform: rotate(-4deg);
+    }
+
+    .float-badge.bot-right {
+      bottom: 2px;
+      right: -4px;
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.28);
+    }
+
+    .scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0 42px;
+      color: rgba(139, 152, 177, 0.55);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.2em;
+    }
+
+    .scroll-mouse {
+      width: 20px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(139, 152, 177, 0.35);
+      display: flex;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .scroll-mouse::after {
+      content: "";
+      width: 3px;
+      height: 6px;
+      border-radius: 999px;
+      background: #3b82f6;
+      animation: scrollDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes scrollDot {
+      0%, 100% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(8px); opacity: 0.3; }
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 20px;
+      gap: 12px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
     }
 
-    .hero-card h1 {
-      margin: 8px 0 8px;
-      font-size: clamp(1.55rem, 3.2vw, 2.2rem);
-      line-height: 1.2;
-      color: var(--text);
-    }
-
-    .hero-card p {
+    .section-head h2 {
       margin: 0;
-      color: var(--text-muted);
-      font-size: 0.96rem;
-      max-width: 520px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
 
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 22px;
-    }
-
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 18px;
-      box-shadow: 0 8px 24px rgba(109, 40, 217, 0.06);
-    }
-
-    .stat-label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .stat-val {
-      margin-top: 4px;
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: var(--accent-2);
-      font-variant-numeric: tabular-nums;
-    }
-
-    @media (max-width: 600px) {
-      .stats-row {
+    @media (max-width: 820px) {
+      .prime-hero {
         grid-template-columns: 1fr;
+        padding: 32px 0 28px;
+        text-align: center;
       }
+      .hero-sub { margin-left: auto; margin-right: auto; }
+      .hero-actions { justify-content: center; }
+      .showcase-card { transform: none; }
     }
 
     /* Detail View */
@@ -514,7 +656,7 @@
       flex-direction: column;
       align-items: center;
       gap: 18px;
-      box-shadow: 0 24px 60px rgba(109, 40, 217, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(12px);
     }
 
@@ -606,20 +748,20 @@
     .btn-primary {
       width: 100%;
       max-width: 300px;
-      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: #fff;
-      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.3);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
     }
 
     .btn-primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 14px 28px rgba(124, 58, 237, 0.42);
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.5);
     }
 
     .btn-primary:disabled {
-      opacity: 0.7;
+      opacity: 0.65;
       cursor: not-allowed;
-      background: #ede9fe;
+      background: rgba(255, 255, 255, 0.05);
       box-shadow: none;
       border: 1px solid var(--border);
       color: var(--text-muted);
@@ -630,20 +772,21 @@
       padding: 7px 14px;
       font-size: 0.84rem;
       border-radius: 9px;
-      background: #f5f3ff;
-      color: #5b21b6;
-      border: 1px solid rgba(124, 58, 237, 0.24);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .btn-sm:hover {
-      background: #7c3aed;
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.45);
       color: #fff;
     }
 
     .btn-danger {
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid rgba(220, 38, 38, 0.25);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
     }
 
     .btn-danger:hover {
@@ -656,8 +799,8 @@
       width: 100%;
       padding: 18px 16px;
       border-radius: 14px;
-      border: 1.5px dashed rgba(124, 58, 237, 0.3);
-      background: #faf8ff;
+      border: 1.5px dashed rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.02);
       color: var(--text-muted);
       line-height: 1.55;
     }
@@ -674,8 +817,8 @@
       width: 100%;
       padding: 16px;
       border-radius: 14px;
-      border: 1px solid rgba(22, 163, 74, 0.35);
-      background: #f0fdf4;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.08);
       text-align: left;
     }
 
@@ -687,14 +830,14 @@
       margin-top: 8px;
       padding: 10px 12px;
       border-radius: 10px;
-      background: #f5f3ff;
+      background: #060911;
       border: 1px solid var(--border);
     }
 
     .key-code {
       font-family: var(--font-mono);
       font-size: 0.9rem;
-      color: #4c1d95;
+      color: #93c5fd;
       word-break: break-all;
     }
 
@@ -762,7 +905,7 @@
       padding: 11px 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #ffffff;
+      background: #060911;
       color: var(--text);
       font-family: inherit;
       font-size: 0.94rem;
@@ -773,7 +916,7 @@
     .input:focus,
     .textarea:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
     }
 
     .textarea {
@@ -828,9 +971,8 @@
       z-index: -2;
       pointer-events: none;
       background:
-        radial-gradient(620px circle at 15% 10%, rgba(167, 139, 250, 0.25), transparent 60%),
-        radial-gradient(520px circle at 85% 20%, rgba(196, 181, 253, 0.28), transparent 62%),
-        radial-gradient(600px circle at 50% 95%, rgba(139, 92, 246, 0.16), transparent 65%);
+        radial-gradient(600px circle at 22% 18%, rgba(37, 99, 235, 0.12), transparent 62%),
+        radial-gradient(500px circle at 78% 28%, rgba(59, 130, 246, 0.09), transparent 65%);
     }
 
     body::after {
@@ -840,11 +982,11 @@
       z-index: -1;
       pointer-events: none;
       background-image:
-        linear-gradient(rgba(124, 58, 237, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(124, 58, 237, 0.045) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: radial-gradient(ellipse at 50% 30%, #000 35%, transparent 85%);
-      -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 35%, transparent 85%);
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 25%, #000 30%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 30%, transparent 80%);
     }
 
     @keyframes fadeUp {
@@ -890,8 +1032,8 @@
 
     .card.clickable:hover {
       transform: translateY(-4px);
-      border-color: var(--border-strong);
-      box-shadow: 0 18px 42px rgba(124, 58, 237, 0.16), 0 0 0 1px rgba(124, 58, 237, 0.15);
+      border-color: rgba(59, 130, 246, 0.45);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(59, 130, 246, 0.2);
     }
 
     .card.clickable:hover::before {
@@ -924,7 +1066,7 @@
       height: 175px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      background: linear-gradient(90deg, #f3eeff 25%, #e9d5ff 50%, #f3eeff 75%);
+      background: linear-gradient(90deg, #0b0f1a 25%, #131c31 50%, #0b0f1a 75%);
       background-size: 200% 100%;
       animation: shimmer 1.4s infinite linear;
     }
@@ -943,23 +1085,23 @@
     .toast {
       padding: 11px 16px;
       border-radius: 12px;
-      background: #ffffff;
+      background: #0d1322;
       border: 1px solid var(--border-strong);
       color: var(--text);
       font-size: 0.88rem;
       font-weight: 600;
-      box-shadow: 0 14px 32px rgba(109, 40, 217, 0.18);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
       animation: fadeUp 0.2s ease both;
     }
 
     .toast.success {
-      border-color: rgba(22, 163, 74, 0.45);
-      color: #166534;
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
     }
 
     .toast.error {
-      border-color: rgba(220, 38, 38, 0.45);
-      color: #991b1b;
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
     }
 
     @media (max-width: 520px) {
@@ -987,15 +1129,18 @@
   <header class="navbar-wrap">
     <nav class="navbar" aria-label="Primary">
       <a href="#" class="brand">
-        <span class="brand-dot"></span>
-        <span>ZENITH Giveaways</span>
+        <span class="brand-shield">Z</span>
+        <span>ZENITH<span style="color:#3b82f6;">z</span></span>
       </a>
       <div class="nav-links">
-        <a href="#" class="nav-link" data-nav="prizes">Prizes</a>
+        <a href="#" class="nav-link" data-nav="prizes">Hub</a>
+        <a href="#drops" class="nav-link" data-scroll="drops-section">Drops</a>
+        <a href="#winners" class="nav-link" data-scroll="winners-section">Winners</a>
         <a href="#inbox" class="nav-link" data-nav="inbox">Inbox</a>
+        <a href="#faq" class="nav-link" data-scroll="faq-section">FAQ</a>
         <a href="#admin" class="nav-link" data-nav="admin">Admin</a>
       </div>
-      <div id="navAuthArea" style="display:flex; align-items:center; gap:8px;"></div>
+      <div id="navAuthArea" style="display:flex; align-items:center; gap:10px;"></div>
     </nav>
   </header>
 
@@ -1216,11 +1361,28 @@
       }
       if (state.giveaways.length === 0) {
         return `
-          <div class="page-header">
-            <h1>Prizes & Giveaways</h1>
-            <p>ยังไม่มีงานแจกในขณะนี้</p>
-          </div>
-          <div class="empty-state">ผู้ดูแลระบบสามารถเพิ่มงานแจกใหม่ได้ที่หน้า Admin</div>
+          <section class="prime-hero">
+            <div>
+              <div class="hero-eyebrow"><span>//</span> THE KEY VAULT · VERIFIED IN PUBLIC</div>
+              <h1 class="hero-wordmark">ZENITH<span class="accent-z">z</span></h1>
+              <p class="hero-sub">ศูนย์รวมแจกคีย์ฟรีและกิจกรรมสุ่มผู้โชคดี — <strong>กดรับได้จริงทุก 24 ชั่วโมง</strong></p>
+              <div class="hero-actions">
+                <a href="#inbox" class="btn btn-primary" style="width:auto; padding:12px 22px;">Enter Inbox</a>
+                <a href="#admin" class="btn-ghost-dark">Open Admin</a>
+                ${state.discordInviteUrl ? `<a href="${esc(state.discordInviteUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-dark">Join Discord</a>` : ""}
+              </div>
+            </div>
+            <div class="showcase-wrap">
+              <span class="float-badge top-left">↓ 0 claimed total</span>
+              <div class="showcase-card">
+                <div class="showcase-icon">✦</div>
+                <div style="font-weight:700; font-size:1.05rem; margin-bottom:6px;">The vault is brand new</div>
+                <div class="muted" style="margin-bottom:18px; line-height:1.55;">ยังไม่มีงานแจกที่เปิดอยู่ — แอดมินสามารถสร้างรอบแจกแรกได้ที่นี่</div>
+                <a href="#admin" class="nav-pill-blue" style="display:inline-block; padding:10px 20px;">Publish the first drop →</a>
+              </div>
+              <span class="float-badge bot-right">● 0 active drops</span>
+            </div>
+          </section>
         `;
       }
 
@@ -1282,53 +1444,68 @@
         `;
       }).join("");
 
-      return `
-        <div class="marquee-bar">
-          <div class="marquee-track">
-            ZENITH Giveways • กดรับคีย์ฟรีทุก 24 ชั่วโมง • ล็อกอิน Discord เพื่อเข้าร่วมสุ่มผู้โชคดี • ขณะนี้มี ${totalOpen} งานแจกที่กำลังเปิดอยู่!
-          </div>
-        </div>
+      const featured = state.giveaways.find((g) => {
+        const left = Math.max(0, (Number(g.total) || 0) - (Number(g.next) || 0));
+        return g.mode === "raffle" ? Boolean(g.open) : (Boolean(g.open) && left > 0);
+      }) || state.giveaways[0];
+      const featLeft = Math.max(0, (Number(featured.total) || 0) - (Number(featured.next) || 0));
+      const featOpen = featured.mode === "raffle" ? Boolean(featured.open) : (Boolean(featured.open) && featLeft > 0);
 
-        <section class="hero-card">
+      return `
+        <section class="prime-hero">
           <div>
-            <span class="pill">KEY GIVEAWAY & LUCKY DRAW</span>
-            <h1>ZENITH Giveways</h1>
-            <p>ศูนย์รวมแจกคีย์ฟรีและกิจกรรมสุ่มผู้โชคดี เชื่อมต่อ Discord แล้วกดรับของรางวัลเข้ากล่อง Inbox ได้ทันที</p>
+            <div class="hero-eyebrow"><span>//</span> KEY GIVEAWAY & LUCKY DRAW · VERIFIED DROPS</div>
+            <h1 class="hero-wordmark">ZENITH<span class="accent-z">z</span></h1>
+            <p class="hero-sub">แจกคีย์สคริปต์และกิจกรรมสุ่มรางวัลผู้โชคดี — <strong>รับฟรีทุก 24 ชั่วโมง</strong></p>
+            <div class="hero-actions">
+              <a href="#g-${encodeURIComponent(featured.id)}" class="btn btn-primary" style="width:auto; padding:12px 22px;">Claim Free Key</a>
+              <button type="button" class="btn-ghost-dark" data-scroll-btn="drops-section">⌕ Browse Drops</button>
+              <a href="#inbox" class="btn-ghost-dark">Open Inbox</a>
+              ${state.discordInviteUrl ? `<a href="${esc(state.discordInviteUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-dark">Join Discord</a>` : ""}
+            </div>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <a href="#inbox" class="btn btn-primary" style="width:auto; padding:12px 22px;">เปิดกล่องคีย์ (Inbox)</a>
-            ${state.discordInviteUrl ? `<a href="${esc(state.discordInviteUrl)}" target="_blank" rel="noopener noreferrer" class="btn" style="width:auto; padding:12px 22px; background:#5865F2; color:#fff; box-shadow:0 8px 20px rgba(88,101,242,0.3);">เข้า Discord</a>` : ""}
+
+          <div class="showcase-wrap">
+            <span class="float-badge top-left">↓ ${totalClaimedKeys} claimed total</span>
+            <div class="showcase-card">
+              <div class="showcase-icon">⌕</div>
+              <div style="font-weight:700; font-size:1.08rem; margin-bottom:6px;">${esc(featured.title)}</div>
+              <div class="muted" style="margin-bottom:18px; line-height:1.55;">
+                ${featured.mode === "raffle"
+                  ? `กิจกรรมสุ่มผู้โชคดี (${featured.winnerCount || 1} รางวัล) • ${featOpen ? "กำลังเปิดรับ" : "ปิดรับแล้ว"}`
+                  : `คงเหลือ ${featLeft} จาก ${featured.total || 0} คีย์ (${totalLeftKeys} คีย์รวมทั้งเว็บ)`}
+              </div>
+              <a href="#g-${encodeURIComponent(featured.id)}" class="nav-pill-blue" style="display:inline-block; padding:10px 20px;">
+                ${featOpen ? "Enter Drop →" : "View Details →"}
+              </a>
+            </div>
+            <span class="float-badge bot-right">● ${totalOpen} active working</span>
           </div>
         </section>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <div class="stat-label">งานที่เปิดอยู่ตอนนี้</div>
-            <div class="stat-val">${totalOpen}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">คีย์คงเหลือทั้งหมด</div>
-            <div class="stat-val">${totalLeftKeys}</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">แจกออกไปแล้ว</div>
-            <div class="stat-val">${totalClaimedKeys}</div>
-          </div>
+        <div class="scroll-cue">
+          <div class="scroll-mouse"></div>
+          <span>SCROLL</span>
         </div>
 
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; align-items:center;">
-          <input id="searchInput" class="input" style="flex:1; min-width:200px;" placeholder="ค้นหางานแจก หรือแท็ก..." value="${esc(state.search)}" />
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm" data-filter="all" style="${state.filter === "all" ? "background:#7c3aed;color:#fff;" : ""}">ทั้งหมด</button>
-            <button class="btn btn-sm" data-filter="open" style="${state.filter === "open" ? "background:#16a34a;color:#fff;" : ""}">Open</button>
-            <button class="btn btn-sm" data-filter="closed" style="${state.filter === "closed" ? "background:#dc2626;color:#fff;" : ""}">Closed</button>
+        <section id="drops-section">
+          <div class="section-head">
+            <h2>Active Drops & Giveaways</h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" data-filter="all" style="${state.filter === "all" ? "background:#3b82f6;border-color:#3b82f6;color:#fff;" : ""}">ทั้งหมด</button>
+              <button class="btn btn-sm" data-filter="open" style="${state.filter === "open" ? "background:#22c55e;border-color:#22c55e;color:#052e16;" : ""}">Open</button>
+              <button class="btn btn-sm" data-filter="closed" style="${state.filter === "closed" ? "background:#ef4444;border-color:#ef4444;color:#fff;" : ""}">Closed</button>
+            </div>
           </div>
-        </div>
-        ${filtered.length === 0 ? `<div class="empty-state">ไม่พบงานแจกที่ตรงกับคำค้นหา</div>` : `<div class="grid">${cards}</div>`}
+          <div style="margin-bottom:18px;">
+            <input id="searchInput" class="input" placeholder="ค้นหางานแจก หรือแท็ก..." value="${esc(state.search)}" />
+          </div>
+          ${filtered.length === 0 ? `<div class="empty-state">ไม่พบงานแจกที่ตรงกับคำค้นหา</div>` : `<div class="grid">${cards}</div>`}
+        </section>
 
         ${(() => {
           const recentDraws = state.giveaways.filter((g) => g.mode === "raffle" && Array.isArray(g.winners) && g.winners.length > 0);
-          if (recentDraws.length === 0) return "";
+          if (recentDraws.length === 0) return `<div id="winners-section"></div>`;
           const rows = recentDraws.slice(0, 6).map((g) => `
             <a class="inbox-item" href="#g-${encodeURIComponent(g.id)}" style="display:block; transition:transform 0.15s;">
               <div class="inbox-head">
@@ -1336,17 +1513,35 @@
                 <span class="pill">${esc(g.badge || "Lucky Draw")}</span>
               </div>
               <div class="chips" style="margin-top:10px;">
-                ${g.winners.map((w, i) => `<span class="pill" style="background:#fef3c7; border-color:rgba(217,119,6,0.35); color:#92400e;">#${i + 1} @${esc(w.discordUsername)}</span>`).join("")}
+                ${g.winners.map((w, i) => `<span class="pill" style="background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.35); color:#fde68a;">#${i + 1} @${esc(w.discordUsername)}</span>`).join("")}
               </div>
             </a>
           `).join("");
           return `
-            <section style="margin-top:34px;">
-              <h2 style="margin:0 0 14px; font-size:1.25rem; text-align:center;">กระดานผู้โชคดีล่าสุด (Recent Winners)</h2>
+            <section id="winners-section" style="margin-top:48px;">
+              <div class="section-head"><h2>Recent Winners</h2></div>
               <div class="stack" style="max-width:none;">${rows}</div>
             </section>
           `;
         })()}
+
+        <section id="faq-section" style="margin-top:52px;">
+          <div class="section-head"><h2>FAQ — คำถามที่พบบ่อย</h2></div>
+          <div class="grid">
+            <div class="card">
+              <div style="font-weight:700;">รับคีย์ได้บ่อยแค่ไหน?</div>
+              <div class="muted">ล็อกอินด้วย Discord แล้วรับคีย์ฟรีได้ 1 ชิ้นทุกๆ 24 ชั่วโมง โดยคีย์จะเก็บไว้ในหน้า Inbox ส่วนตัว</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;">ระบบสุ่มผู้โชคดีทำงานอย่างไร?</div>
+              <div class="muted">1 บัญชี Discord เข้าร่วมได้ 1 สิทธิ์ต่องาน เมื่อแอดมินกดสุ่ม ระบบจะประกาศผลบนเว็บและแท็กชื่อใน Discord อัตโนมัติ</div>
+            </div>
+            <div class="card">
+              <div style="font-weight:700;">คีย์ซ้ำกับคนอื่นไหม?</div>
+              <div class="muted">ไม่ซ้ำแน่นอน ทุกการกดรับทำงานผ่าน Firestore Transaction คีย์ 1 ชิ้นแจกให้ผู้รับเพียงคนเดียวเท่านั้น</div>
+            </div>
+          </div>
+        </section>
       `;
     }
 
@@ -1398,8 +1593,8 @@
       } else if (isRaffle) {
         if (winnersList.length > 0) {
           actionHtml = `
-            <div class="claimed-box" style="border-color:rgba(217,119,6,0.4); background:#fffbeb;">
-              <div style="font-size:0.92rem; color:#92400e; font-weight:700; margin-bottom:8px;">ผู้โชคดีที่ได้รับรางวัล</div>
+            <div class="claimed-box" style="border-color:rgba(245,158,11,0.4); background:rgba(245,158,11,0.08);">
+              <div style="font-size:0.92rem; color:#fde68a; font-weight:700; margin-bottom:8px;">ผู้โชคดีที่ได้รับรางวัล</div>
               ${winnersList.map((w, i) => `
                 <div class="key-row" style="margin-top:6px;">
                   <span class="key-code">#${i + 1} @${esc(w.discordUsername)}</span>
@@ -1464,7 +1659,7 @@
       const claimedHtml = state.lastClaimedResult && state.lastClaimedResult.gid === g.id
         ? `
           <div class="claimed-box">
-            <div style="font-size:0.86rem; color:#15803d; font-weight:600;">รับคีย์สำเร็จ! บันทึกลง Inbox แล้ว</div>
+            <div style="font-size:0.86rem; color:#86efac; font-weight:600;">รับคีย์สำเร็จ! บันทึกลง Inbox แล้ว</div>
             <div class="key-row">
               <span class="key-code">${esc(state.lastClaimedResult.key)}</span>
               <button class="btn btn-sm" data-copy="${esc(state.lastClaimedResult.key)}">Copy</button>
@@ -1603,7 +1798,7 @@
                 </div>
                 <div class="admin-actions">
                   ${isRaffle
-              ? `<button class="btn btn-sm" style="background:#fef3c7; border-color:rgba(217,119,6,0.4); color:#92400e;" data-draw="${esc(g.id)}">สุ่มประกาศผู้โชคดี</button>
+              ? `<button class="btn btn-sm" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.4); color:#fde68a;" data-draw="${esc(g.id)}">สุ่มประกาศผู้โชคดี</button>
                        ${Array.isArray(g.winners) && g.winners.length > 0 ? `<button class="btn btn-sm" data-reroll="${esc(g.id)}">Reroll</button>` : ""}`
               : `<button class="btn btn-sm" data-viewkeys="${esc(g.id)}">ดูคีย์คงเหลือ</button>`}
                   <button class="btn btn-sm" data-edit="${esc(g.id)}">แก้ไข</button>
@@ -1786,19 +1981,23 @@
       }
       if (isAdminUser()) {
         el.innerHTML = `
-          <span class="pill" style="font-size:0.74rem; padding:3px 9px;">Admin</span>
-          <button id="navSignOutBtn" class="btn btn-sm" style="padding:5px 10px; font-size:0.78rem;">Sign out</button>
+          <button id="navSignOutBtn" class="nav-pill-outline">Sign out (Admin)</button>
+          <a href="#admin" class="nav-pill-blue">Admin Panel →</a>
         `;
         document.getElementById("navSignOutBtn")?.addEventListener("click", handleUserSignOut);
       } else if (isRealSignedIn() && state.discordProfile) {
         el.innerHTML = `
-          <span class="pill" style="font-size:0.74rem; padding:4px 10px; background:#5865F2; border-color:#5865F2; color:#ffffff;">@${esc(state.discordProfile.username)}</span>
-          <button id="navSignOutBtn" class="btn btn-sm" style="padding:5px 10px; font-size:0.78rem;">Sign out</button>
+          <button id="navSignOutBtn" class="nav-pill-outline">@${esc(state.discordProfile.username)}</button>
+          <a href="#inbox" class="nav-pill-blue">My Keys →</a>
         `;
         document.getElementById("navSignOutBtn")?.addEventListener("click", handleUserSignOut);
       } else {
-        el.innerHTML = `<button id="navDiscordBtn" class="btn btn-sm" style="padding:6px 12px; font-size:0.8rem; background:#5865F2; border-color:#5865F2; color:#ffffff;">Login Discord</button>`;
+        el.innerHTML = `
+          <button id="navDiscordBtn" class="nav-pill-outline">Sign in</button>
+          <button id="navGetStartedBtn" class="nav-pill-blue">Get Started →</button>
+        `;
         document.getElementById("navDiscordBtn")?.addEventListener("click", handleConnectDiscord);
+        document.getElementById("navGetStartedBtn")?.addEventListener("click", handleConnectDiscord);
       }
     }
 
@@ -1886,6 +2085,26 @@
           } catch {
             showToast("คัดลอกไม่สำเร็จ", "error");
           }
+        });
+      });
+
+      document.querySelectorAll("[data-scroll]").forEach((link) => {
+        link.onclick = (e) => {
+          const targetId = link.getAttribute("data-scroll");
+          if (getRoute().name === "home") {
+            e.preventDefault();
+            document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+          } else {
+            e.preventDefault();
+            window.location.hash = "#";
+            setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" }), 80);
+          }
+        };
+      });
+      document.querySelectorAll("[data-scroll-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-scroll-btn");
+          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
         });
       });
 
