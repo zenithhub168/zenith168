@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zenith Giveaway — Key Giveaway</title>
+  <title>Zenith Hub — Key Giveaway</title>
+  <link rel="icon" type="image/png" href="./ZenithHubLogo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -12,19 +13,19 @@
     rel="stylesheet" />
   <style>
     :root {
-      --bg-top: #05070c;
-      --bg-mid: #070a12;
-      --bg-bot: #05070c;
-      --surface: #0b0f1a;
-      --surface-solid: #0d1220;
-      --surface-hover: #111829;
+      --bg-top: #050509;
+      --bg-mid: #07060e;
+      --bg-bot: #050509;
+      --surface: #0b0a14;
+      --surface-solid: #0e0c1a;
+      --surface-hover: #141126;
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(59, 130, 246, 0.45);
+      --border-strong: rgba(168, 85, 247, 0.5);
       --text: #f8fafc;
-      --text-muted: #8b98b1;
-      --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.35);
-      --accent-2: #60a5fa;
+      --text-muted: #9490ad;
+      --accent: #9333ea;
+      --accent-glow: rgba(168, 85, 247, 0.4);
+      --accent-2: #c084fc;
       --success: #22c55e;
       --danger: #ef4444;
       --warn: #f59e0b;
@@ -196,18 +197,11 @@
       color: #ffffff;
     }
 
-    .brand-shield {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(59, 130, 246, 0.45);
-      color: #60a5fa;
-      display: grid;
-      place-items: center;
-      font-size: 0.85rem;
-      font-weight: 800;
-      box-shadow: 0 0 16px rgba(59, 130, 246, 0.25);
+    .brand-logo {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.55));
     }
 
     .nav-links {
@@ -258,17 +252,17 @@
       border-radius: 999px;
       font-size: 0.82rem;
       font-weight: 700;
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
       color: #ffffff;
       border: none;
-      box-shadow: 0 0 22px rgba(59, 130, 246, 0.45);
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.45);
       cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
 
     .nav-pill-blue:hover {
       transform: translateY(-1px);
-      box-shadow: 0 0 28px rgba(59, 130, 246, 0.65);
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.7);
     }
 
     /* Setup & Error Banners */
@@ -359,9 +353,9 @@
       font-size: 0.76rem;
       font-weight: 600;
       letter-spacing: 0.02em;
-      background: rgba(59, 130, 246, 0.14);
-      color: #93c5fd;
-      border: 1px solid rgba(59, 130, 246, 0.28);
+      background: rgba(168, 85, 247, 0.15);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.32);
       width: fit-content;
     }
 
@@ -506,32 +500,73 @@
     }
 
     .showcase-card {
-      background: linear-gradient(180deg, #0d1322 0%, #090d18 100%);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: linear-gradient(180deg, #100d1e 0%, #090712 100%);
+      border: 1px solid rgba(168, 85, 247, 0.18);
       border-radius: 20px;
       padding: 32px 26px;
       text-align: center;
-      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72), 0 0 40px rgba(147, 51, 234, 0.12);
       transform: rotate(-1.5deg);
       transition: transform 0.28s ease, border-color 0.28s ease;
     }
 
     .showcase-card:hover {
       transform: rotate(0deg) translateY(-2px);
-      border-color: rgba(59, 130, 246, 0.38);
+      border-color: rgba(168, 85, 247, 0.5);
     }
 
-    .showcase-icon {
-      width: 42px;
-      height: 42px;
-      margin: 0 auto 14px;
-      border-radius: 11px;
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(59, 130, 246, 0.28);
-      color: #60a5fa;
+    .card-cover-default {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 45%, rgba(147, 51, 234, 0.24), #080710 75%);
+      border: 1px solid rgba(168, 85, 247, 0.18);
       display: grid;
       place-items: center;
-      font-size: 1.05rem;
+      overflow: hidden;
+    }
+
+    .card-cover-default img {
+      width: 56%;
+      max-height: 78%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 16px rgba(168, 85, 247, 0.5));
+      transition: transform 0.28s ease;
+    }
+
+    .card.clickable:hover .card-cover-default img {
+      transform: scale(1.06);
+    }
+
+    @keyframes floatLogo {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+
+    .hero-logo-banner {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      margin: 0 0 16px;
+      filter: drop-shadow(0 0 32px rgba(168, 85, 247, 0.5));
+      animation: floatLogo 4.5s ease-in-out infinite;
+    }
+
+    .showcase-logo {
+      height: 54px;
+      width: auto;
+      margin: 0 auto 12px;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(168, 85, 247, 0.55));
     }
 
     .float-badge {
@@ -590,13 +625,22 @@
       width: 3px;
       height: 6px;
       border-radius: 999px;
-      background: #3b82f6;
+      background: #a855f7;
       animation: scrollDot 1.6s infinite ease-in-out;
     }
 
     @keyframes scrollDot {
-      0%, 100% { transform: translateY(0); opacity: 0.9; }
-      50% { transform: translateY(8px); opacity: 0.3; }
+
+      0%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.9;
+      }
+
+      50% {
+        transform: translateY(8px);
+        opacity: 0.3;
+      }
     }
 
     .section-head {
@@ -621,9 +665,24 @@
         padding: 32px 0 28px;
         text-align: center;
       }
-      .hero-sub { margin-left: auto; margin-right: auto; }
-      .hero-actions { justify-content: center; }
-      .showcase-card { transform: none; }
+
+      .hero-sub {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .hero-logo-banner {
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .hero-actions {
+        justify-content: center;
+      }
+
+      .showcase-card {
+        transform: none;
+      }
     }
 
     /* Detail View */
@@ -748,14 +807,14 @@
     .btn-primary {
       width: 100%;
       max-width: 300px;
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
       color: #fff;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 8px 24px rgba(147, 51, 234, 0.38);
     }
 
     .btn-primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.5);
+      box-shadow: 0 12px 30px rgba(168, 85, 247, 0.55);
     }
 
     .btn-primary:disabled {
@@ -778,8 +837,8 @@
     }
 
     .btn-sm:hover {
-      background: rgba(59, 130, 246, 0.2);
-      border-color: rgba(59, 130, 246, 0.45);
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(168, 85, 247, 0.5);
       color: #fff;
     }
 
@@ -837,7 +896,7 @@
     .key-code {
       font-family: var(--font-mono);
       font-size: 0.9rem;
-      color: #93c5fd;
+      color: #d8b4fe;
       word-break: break-all;
     }
 
@@ -971,8 +1030,8 @@
       z-index: -2;
       pointer-events: none;
       background:
-        radial-gradient(600px circle at 22% 18%, rgba(37, 99, 235, 0.12), transparent 62%),
-        radial-gradient(500px circle at 78% 28%, rgba(59, 130, 246, 0.09), transparent 65%);
+        radial-gradient(620px circle at 22% 18%, rgba(147, 51, 234, 0.14), transparent 62%),
+        radial-gradient(520px circle at 78% 28%, rgba(192, 38, 211, 0.09), transparent 65%);
     }
 
     body::after {
@@ -1024,7 +1083,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(280px circle at 50% 0%, rgba(96, 165, 250, 0.14), transparent 70%);
+      background: radial-gradient(280px circle at 50% 0%, rgba(168, 85, 247, 0.16), transparent 70%);
       opacity: 0;
       transition: opacity 0.22s ease;
       pointer-events: none;
@@ -1032,8 +1091,8 @@
 
     .card.clickable:hover {
       transform: translateY(-4px);
-      border-color: rgba(59, 130, 246, 0.45);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(59, 130, 246, 0.2);
+      border-color: rgba(168, 85, 247, 0.5);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(168, 85, 247, 0.22);
     }
 
     .card.clickable:hover::before {
@@ -1129,8 +1188,8 @@
   <header class="navbar-wrap">
     <nav class="navbar" aria-label="Primary">
       <a href="#" class="brand">
-        <span class="brand-shield">Z</span>
-        <span>ZENITH<span style="color:#3b82f6;">z</span></span>
+        <img src="./ZenithHubLogo.png" alt="Zenith Hub" class="brand-logo" />
+        <span>ZENITH<span style="color:#a855f7;">HUB</span></span>
       </a>
       <div class="nav-links">
         <a href="#" class="nav-link" data-nav="prizes">Hub</a>
@@ -1364,7 +1423,7 @@
           <section class="prime-hero">
             <div>
               <div class="hero-eyebrow"><span>//</span> THE KEY VAULT · VERIFIED IN PUBLIC</div>
-              <h1 class="hero-wordmark">ZENITH<span class="accent-z">z</span></h1>
+              <img src="./ZenithHubLogo.png" alt="Zenith Hub" class="hero-logo-banner" />
               <p class="hero-sub">ศูนย์รวมแจกคีย์ฟรีและกิจกรรมสุ่มผู้โชคดี — <strong>กดรับได้จริงทุก 24 ชั่วโมง</strong></p>
               <div class="hero-actions">
                 <a href="#inbox" class="btn btn-primary" style="width:auto; padding:12px 22px;">Enter Inbox</a>
@@ -1375,7 +1434,7 @@
             <div class="showcase-wrap">
               <span class="float-badge top-left">↓ 0 claimed total</span>
               <div class="showcase-card">
-                <div class="showcase-icon">✦</div>
+                <img src="./ZenithHubLogo.png" alt="" class="showcase-logo" />
                 <div style="font-weight:700; font-size:1.05rem; margin-bottom:6px;">The vault is brand new</div>
                 <div class="muted" style="margin-bottom:18px; line-height:1.55;">ยังไม่มีงานแจกที่เปิดอยู่ — แอดมินสามารถสร้างรอบแจกแรกได้ที่นี่</div>
                 <a href="#admin" class="nav-pill-blue" style="display:inline-block; padding:10px 20px;">Publish the first drop →</a>
@@ -1428,7 +1487,7 @@
             : `${left} of ${total} left`;
         const coverHtml = g.imageUrl
           ? `<img class="card-cover" src="${esc(g.imageUrl)}" alt="${esc(g.title)}" loading="lazy" />`
-          : "";
+          : `<div class="card-cover-default"><img src="./ZenithHubLogo.png" alt="Zenith Hub" loading="lazy" /></div>`;
 
         return `
           <a class="card clickable" href="#g-${encodeURIComponent(g.id)}">
@@ -1455,7 +1514,7 @@
         <section class="prime-hero">
           <div>
             <div class="hero-eyebrow"><span>//</span> KEY GIVEAWAY & LUCKY DRAW · VERIFIED DROPS</div>
-            <h1 class="hero-wordmark">ZENITH<span class="accent-z">z</span></h1>
+            <img src="./ZenithHubLogo.png" alt="Zenith Hub" class="hero-logo-banner" />
             <p class="hero-sub">แจกคีย์สคริปต์และกิจกรรมสุ่มรางวัลผู้โชคดี — <strong>รับฟรีทุก 24 ชั่วโมง</strong></p>
             <div class="hero-actions">
               <a href="#g-${encodeURIComponent(featured.id)}" class="btn btn-primary" style="width:auto; padding:12px 22px;">Claim Free Key</a>
@@ -1468,12 +1527,12 @@
           <div class="showcase-wrap">
             <span class="float-badge top-left">↓ ${totalClaimedKeys} claimed total</span>
             <div class="showcase-card">
-              <div class="showcase-icon">⌕</div>
+              <img src="./ZenithHubLogo.png" alt="" class="showcase-logo" />
               <div style="font-weight:700; font-size:1.08rem; margin-bottom:6px;">${esc(featured.title)}</div>
               <div class="muted" style="margin-bottom:18px; line-height:1.55;">
                 ${featured.mode === "raffle"
-                  ? `กิจกรรมสุ่มผู้โชคดี (${featured.winnerCount || 1} รางวัล) • ${featOpen ? "กำลังเปิดรับ" : "ปิดรับแล้ว"}`
-                  : `คงเหลือ ${featLeft} จาก ${featured.total || 0} คีย์ (${totalLeftKeys} คีย์รวมทั้งเว็บ)`}
+          ? `กิจกรรมสุ่มผู้โชคดี (${featured.winnerCount || 1} รางวัล) • ${featOpen ? "กำลังเปิดรับ" : "ปิดรับแล้ว"}`
+          : `คงเหลือ ${featLeft} จาก ${featured.total || 0} คีย์ (${totalLeftKeys} คีย์รวมทั้งเว็บ)`}
               </div>
               <a href="#g-${encodeURIComponent(featured.id)}" class="nav-pill-blue" style="display:inline-block; padding:10px 20px;">
                 ${featOpen ? "Enter Drop →" : "View Details →"}
@@ -1492,7 +1551,7 @@
           <div class="section-head">
             <h2>Active Drops & Giveaways</h2>
             <div style="display:flex; gap:6px;">
-              <button class="btn btn-sm" data-filter="all" style="${state.filter === "all" ? "background:#3b82f6;border-color:#3b82f6;color:#fff;" : ""}">ทั้งหมด</button>
+              <button class="btn btn-sm" data-filter="all" style="${state.filter === "all" ? "background:#9333ea;border-color:#9333ea;color:#fff;" : ""}">ทั้งหมด</button>
               <button class="btn btn-sm" data-filter="open" style="${state.filter === "open" ? "background:#22c55e;border-color:#22c55e;color:#052e16;" : ""}">Open</button>
               <button class="btn btn-sm" data-filter="closed" style="${state.filter === "closed" ? "background:#ef4444;border-color:#ef4444;color:#fff;" : ""}">Closed</button>
             </div>
@@ -1841,8 +1900,8 @@
               <button type="button" class="modal-close" id="closeAdminModalBtn">×</button>
               <h2 style="margin:0 36px 12px 0; font-size:1.08rem;">คีย์ที่ยังไม่ถูกแจก: ${esc(vk.title)} (${vk.keys.length} ชิ้น)</h2>
               ${vk.keys.length === 0
-                ? `<div class="muted">ไม่มีคีย์คงเหลือแล้ว</div>`
-                : `<textarea class="textarea" style="min-height:180px;" readonly>${esc(joined)}</textarea>
+            ? `<div class="muted">ไม่มีคีย์คงเหลือแล้ว</div>`
+            : `<textarea class="textarea" style="min-height:180px;" readonly>${esc(joined)}</textarea>
                    <div style="margin-top:12px; display:flex; justify-content:flex-end;">
                      <button type="button" class="btn btn-sm" data-copy="${esc(joined)}">Copy All</button>
                    </div>`}
@@ -1926,13 +1985,13 @@
                   <input id="gStartAt" type="datetime-local" class="input" />
                 </div>
                 ${state.createMode === "raffle"
-                  ? `
+            ? `
                     <div class="field">
                       <label for="gWinners">จำนวนผู้โชคดี</label>
                       <input id="gWinners" type="number" min="1" max="50" value="1" class="input" required />
                     </div>
                   `
-                  : `
+            : `
                     <div class="field">
                       <label for="gKeys">รายการคีย์ (1 บรรทัด = 1 ชิ้น)</label>
                       <textarea id="gKeys" class="textarea" placeholder="KEY-0001&#10;KEY-0002&#10;KEY-0003" required></textarea>
