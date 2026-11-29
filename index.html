@@ -1192,11 +1192,9 @@
         <span>ZENITH<span style="color:#a855f7;">HUB</span></span>
       </a>
       <div class="nav-links">
-        <a href="#" class="nav-link" data-nav="prizes">Hub</a>
-        <a href="#drops" class="nav-link" data-scroll="drops-section">Drops</a>
-        <a href="#winners" class="nav-link" data-scroll="winners-section">Winners</a>
+        <a href="#" class="nav-link" data-nav="home">Main</a>
+        <a href="#giveaways" class="nav-link" data-nav="giveaways">Giveaways</a>
         <a href="#inbox" class="nav-link" data-nav="inbox">Inbox</a>
-        <a href="#faq" class="nav-link" data-scroll="faq-section">FAQ</a>
         <a href="#admin" class="nav-link" data-nav="admin">Admin</a>
       </div>
       <div id="navAuthArea" style="display:flex; align-items:center; gap:10px;"></div>
@@ -1373,6 +1371,7 @@
 
     function getRoute() {
       const hash = window.location.hash || "#";
+      if (hash === "#giveaways") return { name: "giveaways" };
       if (hash === "#inbox") return { name: "inbox" };
       if (hash === "#admin") return { name: "admin" };
       if (hash.startsWith("#g-") && hash.length > 3) {
@@ -1382,7 +1381,7 @@
     }
 
     function updateNavActive(routeName) {
-      const target = routeName === "detail" || routeName === "home" ? "prizes" : routeName;
+      const target = routeName === "detail" ? "giveaways" : routeName;
       document.querySelectorAll(".nav-link").forEach((el) => {
         el.classList.toggle("active", el.dataset.nav === target);
       });
@@ -1404,7 +1403,7 @@
       return `<div class="${cls}" style="margin-bottom:18px;">${esc(state.statusMsg.text)}</div>`;
     }
 
-    function renderHome() {
+    function renderHome(giveawaysOnly = false) {
       if (!state.giveawaysLoaded) {
         return `
           <div class="page-header">
@@ -1419,6 +1418,15 @@
         `;
       }
       if (state.giveaways.length === 0) {
+        if (giveawaysOnly) {
+          return `
+            <div class="page-header">
+              <h1>Giveaways</h1>
+              <p>ยังไม่มีงานแจกในขณะนี้</p>
+            </div>
+            <div class="empty-state">ผู้ดูแลระบบสามารถเพิ่มงานแจกใหม่ได้ที่หน้า Admin</div>
+          `;
+        }
         return `
           <section class="prime-hero">
             <div>
@@ -1511,6 +1519,12 @@
       const featOpen = featured.mode === "raffle" ? Boolean(featured.open) : (Boolean(featured.open) && featLeft > 0);
 
       return `
+        ${giveawaysOnly ? `
+          <div class="page-header">
+            <h1>Giveaways</h1>
+            <p>เลือกงานแจกหรือกิจกรรมสุ่มผู้โชคดีที่กำลังเปิดอยู่</p>
+          </div>
+        ` : `
         <section class="prime-hero">
           <div>
             <div class="hero-eyebrow"><span>//</span> KEY GIVEAWAY & LUCKY DRAW · VERIFIED DROPS</div>
@@ -1518,7 +1532,7 @@
             <p class="hero-sub">แจกคีย์สคริปต์และกิจกรรมสุ่มรางวัลผู้โชคดี — <strong>รับฟรีทุก 24 ชั่วโมง</strong></p>
             <div class="hero-actions">
               <a href="#g-${encodeURIComponent(featured.id)}" class="btn btn-primary" style="width:auto; padding:12px 22px;">Claim Free Key</a>
-              <button type="button" class="btn-ghost-dark" data-scroll-btn="drops-section">⌕ Browse Drops</button>
+              <a href="#giveaways" class="btn-ghost-dark">⌕ Browse Giveaways</a>
               <a href="#inbox" class="btn-ghost-dark">Open Inbox</a>
               ${state.discordInviteUrl ? `<a href="${esc(state.discordInviteUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-dark">Join Discord</a>` : ""}
             </div>
@@ -1546,6 +1560,7 @@
           <div class="scroll-mouse"></div>
           <span>SCROLL</span>
         </div>
+        `}
 
         <section id="drops-section">
           <div class="section-head">
@@ -2072,9 +2087,10 @@
 
       let body = "";
       if (route.name === "detail") body = renderDetail(route.id);
+      else if (route.name === "giveaways") body = renderHome(true);
       else if (route.name === "inbox") body = renderInbox();
       else if (route.name === "admin") body = renderAdmin();
-      else body = renderHome();
+      else body = renderHome(false);
 
       appEl.innerHTML = renderStatusBanner() + body;
       bindViewEvents(route);
@@ -2167,7 +2183,7 @@
         });
       });
 
-      if (route.name === "home") {
+      if (route.name === "home" || route.name === "giveaways") {
         const searchInput = document.getElementById("searchInput");
         if (searchInput) {
           searchInput.addEventListener("input", (e) => {
