@@ -11,6 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
     rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
       --bg-top: #050509;
@@ -1193,7 +1194,9 @@
       </a>
       <div class="nav-links">
         <a href="#" class="nav-link" data-nav="home">Main</a>
+        <a href="#shop" class="nav-link" data-nav="shop">Shop</a>
         <a href="#giveaways" class="nav-link" data-nav="giveaways">Giveaways</a>
+        <a href="#topup" class="nav-link" data-nav="topup">Topup</a>
         <a href="#inbox" class="nav-link" data-nav="inbox">Inbox</a>
         <a href="#admin" class="nav-link" data-nav="admin">Admin</a>
       </div>
@@ -1216,6 +1219,7 @@
       getAuth,
       onAuthStateChanged,
       signInAnonymously,
+      signInWithCustomToken,
       signInWithEmailAndPassword,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -1274,6 +1278,16 @@
       authReady: false,
       giveaways: [],
       giveawaysLoaded: false,
+      products: [],
+      productsLoaded: false,
+      balance: 0,
+      topups: [],
+      paymentConfig: { promptpayId: "", receiverName: "", truemoneyPhone: "" },
+      qrAmount: "",
+      busyTopup: false,
+      busyBuy: false,
+      lastBoughtResult: null,
+      editingProductId: null,
       inbox: [],
       lastClaimMs: 0,
       lastClaimedResult: null,
@@ -1296,9 +1310,12 @@
     let auth = null;
     let db = null;
     let unsubGiveaways = null;
+    let unsubProducts = null;
     let unsubInbox = null;
     let unsubCd = null;
     let unsubDiscord = null;
+    let unsubUserDoc = null;
+    let unsubTopups = null;
     let unsubEntries = null;
     let countdownTimer = null;
 
@@ -1371,9 +1388,14 @@
 
     function getRoute() {
       const hash = window.location.hash || "#";
+      if (hash === "#shop") return { name: "shop" };
+      if (hash === "#topup") return { name: "topup" };
       if (hash === "#giveaways") return { name: "giveaways" };
       if (hash === "#inbox") return { name: "inbox" };
       if (hash === "#admin") return { name: "admin" };
+      if (hash.startsWith("#p-") && hash.length > 3) {
+        return { name: "product", id: decodeURIComponent(hash.slice(3)) };
+      }
       if (hash.startsWith("#g-") && hash.length > 3) {
         return { name: "detail", id: decodeURIComponent(hash.slice(3)) };
       }
@@ -1381,10 +1403,87 @@
     }
 
     function updateNavActive(routeName) {
-      const target = routeName === "detail" ? "giveaways" : routeName;
+      let target = routeName;
+      if (routeName === "detail") target = "giveaways";
+      if (routeName === "product") target = "shop";
       document.querySelectorAll(".nav-link").forEach((el) => {
         el.classList.toggle("active", el.dataset.nav === target);
       });
+    }
+
+    function tlv(id, val) {
+      const s = String(val);
+      return `${id}${String(s.length).padStart(2, "0")}${s}`;
+    }
+
+    function crc16ccitt(str) {
+      let crc = 0xffff;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildPromptPayPayload(rawTarget, amountNum = 0) {
+      const digits = String(rawTarget || "").replace(/\D/g, "");
+      if (!digits) return "";
+      let sub = "";
+      if (digits.length === 10 && digits.startsWith("0")) {
+        sub = tlv("01", "0066" + digits.slice(1));
+      } else if (digits.length === 13) {
+        sub = tlv("02", digits);
+      } else if (digits.length === 15) {
+        sub = tlv("03", digits);
+      } else {
+        return "";
+      }
+      const hasAmt = Number.isFinite(amountNum) && amountNum > 0;
+      const body =
+        tlv("00", "01") +
+        tlv("01", hasAmt ? "12" : "11") +
+        tlv("29", tlv("00", "A000000677010111") + sub) +
+        tlv("53", "764") +
+        (hasAmt ? tlv("54", amountNum.toFixed(2)) : "") +
+        tlv("58", "TH") +
+        "6304";
+      return body + crc16ccitt(body);
+    }
+
+    async function decodeQrFromFile(file) {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.round(bitmap.width * scale);
+      const h = Math.round(bitmap.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const qr = window.jsQR ? window.jsQR(imgData.data, w, h) : null;
+      return qr?.data || null;
+    }
+
+    async function callApi(path, payload) {
+      if (!auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบด้วย Discord ก่อนทำรายการ");
+      const idToken = await auth.currentUser.getIdToken();
+      const res = await fetch(path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `เกิดข้อผิดพลาด (${res.status})`);
+      }
+      return data;
     }
 
     function renderConfigMissing() {
@@ -1432,7 +1531,7 @@
             <div>
               <div class="hero-eyebrow"><span>//</span> THE KEY VAULT · VERIFIED IN PUBLIC</div>
               <img src="./ZenithHubLogo.png" alt="Zenith Hub" class="hero-logo-banner" />
-              <p class="hero-sub">ศูนย์รวมแจกคีย์ฟรีและกิจกรรมสุ่มผู้โชคดี — <strong>กดรับได้จริงทุก 24 ชั่วโมง</strong></p>
+              <p class="hero-sub">ศูนย์รวมแจกคีย์ฟรีและกิจกรรมสุ่มผู้โชคดี</p>
               <div class="hero-actions">
                 <a href="#inbox" class="btn btn-primary" style="width:auto; padding:12px 22px;">Enter Inbox</a>
                 <a href="#admin" class="btn-ghost-dark">Open Admin</a>
@@ -1529,11 +1628,11 @@
           <div>
             <div class="hero-eyebrow"><span>//</span> KEY GIVEAWAY & LUCKY DRAW · VERIFIED DROPS</div>
             <img src="./ZenithHubLogo.png" alt="Zenith Hub" class="hero-logo-banner" />
-            <p class="hero-sub">แจกคีย์สคริปต์และกิจกรรมสุ่มรางวัลผู้โชคดี — <strong>รับฟรีทุก 24 ชั่วโมง</strong></p>
+            <p class="hero-sub">แจกคีย์สคริปต์และกิจกรรมสุ่มรางวัลผู้โชคดี</p>
             <div class="hero-actions">
-              <a href="#g-${encodeURIComponent(featured.id)}" class="btn btn-primary" style="width:auto; padding:12px 22px;">Claim Free Key</a>
-              <a href="#giveaways" class="btn-ghost-dark">⌕ Browse Giveaways</a>
-              <a href="#inbox" class="btn-ghost-dark">Open Inbox</a>
+              <a href="#shop" class="btn btn-primary" style="width:auto; padding:12px 22px;">Shop Keys</a>
+              <a href="#giveaways" class="btn-ghost-dark">⌕ Free Giveaways</a>
+              <a href="#topup" class="btn-ghost-dark">+ เติมเงิน</a>
               ${state.discordInviteUrl ? `<a href="${esc(state.discordInviteUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost-dark">Join Discord</a>` : ""}
             </div>
           </div>
@@ -2007,21 +2106,156 @@
         `;
       }
 
+      const productListHtml = state.products.length === 0
+        ? `<div class="empty-state">ยังไม่มีสินค้าวางขาย</div>`
+        : state.products.map((p) => {
+          const total = Number(p.total) || 0;
+          const left = Math.max(0, total - (Number(p.next) || 0));
+          const price = Number(p.price) || 0;
+          return `
+            <div class="admin-row">
+              <div>
+                <div style="font-weight:600;">${esc(p.title)} <span style="color:#c084fc;">(฿${price.toFixed(2)})</span></div>
+                <div class="muted">${esc(p.badge)} • สต็อก ${left}/${total} • ${p.open ? "ขายอยู่" : "พักการขาย"}</div>
+              </div>
+              <div class="admin-actions">
+                <button class="btn btn-sm" data-pviewkeys="${esc(p.id)}">ดูคีย์คงเหลือ</button>
+                <button class="btn btn-sm" data-pedit="${esc(p.id)}">แก้ไข/เติมสต็อก</button>
+                <button class="btn btn-sm" data-ptoggle="${esc(p.id)}" data-open="${p.open ? "1" : "0"}">
+                  ${p.open ? "พักขาย" : "เปิดขาย"}
+                </button>
+                <button class="btn btn-sm btn-danger" data-pdelete="${esc(p.id)}">ลบ</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+      if (state.adminModal === "payment") {
+        modalHtml = `
+          <div class="modal-backdrop" id="adminModalBackdrop">
+            <div class="modal-card">
+              <button type="button" class="modal-close" id="closeAdminModalBtn">×</button>
+              <form id="paymentForm" style="display:flex; flex-direction:column; gap:14px;">
+                <h2 style="margin:0; font-size:1.12rem;">ตั้งค่ารับเงิน (PromptPay & อั่งเปา)</h2>
+                <div class="field">
+                  <label for="ppIdInput">เบอร์โทร หรือ เลขบัตร ปชช. PromptPay (10 หรือ 13 หลัก)</label>
+                  <input id="ppIdInput" class="input" placeholder="0812345678" value="${esc(state.paymentConfig.promptpayId || "")}" />
+                </div>
+                <div class="field">
+                  <label for="ppNameInput">ชื่อบัญชีผู้รับ (ใช้เช็กสลิปให้ตรงชื่อคุณ เช่น สมชาย)</label>
+                  <input id="ppNameInput" class="input" placeholder="ใส่เฉพาะชื่อจริง ไม่ต้องมีคำนำหน้า" value="${esc(state.paymentConfig.receiverName || "")}" />
+                </div>
+                <div class="field">
+                  <label for="tmPhoneInput">เบอร์รับซองอั่งเปา TrueMoney (10 หลัก)</label>
+                  <input id="tmPhoneInput" class="input" placeholder="0812345678" value="${esc(state.paymentConfig.truemoneyPhone || "")}" />
+                </div>
+                <button type="submit" class="btn btn-primary" style="max-width:none;">บันทึกช่องทางรับเงิน</button>
+              </form>
+            </div>
+          </div>
+        `;
+      } else if (state.adminModal === "createProduct") {
+        modalHtml = `
+          <div class="modal-backdrop" id="adminModalBackdrop">
+            <div class="modal-card">
+              <button type="button" class="modal-close" id="closeAdminModalBtn">×</button>
+              <form id="createProductForm" style="display:flex; flex-direction:column; gap:14px;">
+                <h2 style="margin:0; font-size:1.12rem;">เพิ่มสินค้าขายคีย์ใหม่</h2>
+                <div class="field">
+                  <label for="pTitle">ชื่อสินค้า</label>
+                  <input id="pTitle" class="input" placeholder="เช่น Zenith Script ถาวร" required />
+                </div>
+                <div class="field">
+                  <label for="pBadge">หมวดหมู่ / ป้าย (Pill)</label>
+                  <input id="pBadge" class="input" placeholder="เช่น LIFETIME KEY" required />
+                </div>
+                <div class="field">
+                  <label for="pPrice">ราคาขาย (บาท)</label>
+                  <input id="pPrice" type="number" min="0" step="0.01" class="input" placeholder="เช่น 99" required />
+                </div>
+                <div class="field">
+                  <label for="pChips">แท็ก (คั่นด้วยคอมมา)</label>
+                  <input id="pChips" class="input" placeholder="เช่น ถาวร, พร้อมส่งทันที" />
+                </div>
+                <div class="field">
+                  <label for="pImage">ลิงก์รูปปกสินค้า (ไม่บังคับ)</label>
+                  <input id="pImage" class="input" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="pKeys">สต็อกคีย์ (1 บรรทัด = 1 ชิ้น)</label>
+                  <textarea id="pKeys" class="textarea" placeholder="KEY-0001&#10;KEY-0002" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="max-width:none;" ${state.busyAdmin ? "disabled" : ""}>
+                  ${state.busyAdmin ? "กำลังบันทึก..." : "ลงขายสินค้า"}
+                </button>
+              </form>
+            </div>
+          </div>
+        `;
+      } else if (state.adminModal === "editProduct" && state.editingProductId) {
+        const ep = state.products.find((x) => x.id === state.editingProductId);
+        if (ep) {
+          const chipsText = Array.isArray(ep.chips) ? ep.chips.join(", ") : "";
+          modalHtml = `
+            <div class="modal-backdrop" id="adminModalBackdrop">
+              <div class="modal-card">
+                <button type="button" class="modal-close" id="closeAdminModalBtn">×</button>
+                <form id="editProductForm" style="display:flex; flex-direction:column; gap:14px;">
+                  <h2 style="margin:0; font-size:1.12rem;">แก้ไขสินค้า / เติมสต็อกคีย์</h2>
+                  <div class="field">
+                    <label for="epTitle">ชื่อสินค้า</label>
+                    <input id="epTitle" class="input" value="${esc(ep.title)}" required />
+                  </div>
+                  <div class="field">
+                    <label for="epBadge">หมวดหมู่ / ป้าย</label>
+                    <input id="epBadge" class="input" value="${esc(ep.badge)}" required />
+                  </div>
+                  <div class="field">
+                    <label for="epPrice">ราคาขาย (บาท)</label>
+                    <input id="epPrice" type="number" min="0" step="0.01" class="input" value="${Number(ep.price) || 0}" required />
+                  </div>
+                  <div class="field">
+                    <label for="epChips">แท็ก (คั่นด้วยคอมมา)</label>
+                    <input id="epChips" class="input" value="${esc(chipsText)}" />
+                  </div>
+                  <div class="field">
+                    <label for="epImage">ลิงก์รูปปกสินค้า</label>
+                    <input id="epImage" class="input" value="${esc(ep.imageUrl || "")}" />
+                  </div>
+                  <div class="field">
+                    <label for="epAddKeys">เติมสต็อกคีย์เพิ่ม (1 บรรทัด = 1 ชิ้น, เว้นว่างได้)</label>
+                    <textarea id="epAddKeys" class="textarea" placeholder="วางคีย์ใหม่เพื่อเติมเข้าสต็อก..."></textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary" style="max-width:none;" ${state.busyAdmin ? "disabled" : ""}>
+                    ${state.busyAdmin ? "กำลังบันทึก..." : "บันทึกสินค้า"}
+                  </button>
+                </form>
+              </div>
+            </div>
+          `;
+        }
+      }
+
       return `
         <div class="page-header">
           <h1>Admin Panel</h1>
-          <p>จัดการงานแจกคีย์ (${esc(ADMIN_EMAIL)})</p>
+          <p>จัดการร้านค้าและงานแจกคีย์ (${esc(ADMIN_EMAIL)})</p>
         </div>
         <div class="stack">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button id="openCreateModalBtn" class="btn btn-primary" style="width:auto; padding:10px 18px;">+ สร้างงานแจกใหม่</button>
+              <button id="openCreateProductBtn" class="btn btn-primary" style="width:auto; padding:10px 18px;">+ เพิ่มสินค้าขาย</button>
+              <button id="openCreateModalBtn" class="btn btn-sm" style="padding:10px 14px;">+ สร้างงานแจกฟรี</button>
+              <button id="openPaymentModalBtn" class="btn btn-sm" style="padding:10px 14px;">ตั้งค่ารับเงิน</button>
               <button id="openWebhookModalBtn" class="btn btn-sm" style="padding:10px 14px;">ตั้งค่า Discord</button>
             </div>
             <button id="adminLogoutBtn" class="btn btn-sm">ออกจากระบบแอดมิน</button>
           </div>
 
-          <h2 style="margin:6px 0 0; font-size:1.08rem;">รายการงานทั้งหมด (${state.giveaways.length})</h2>
+          <h2 style="margin:8px 0 0; font-size:1.08rem;">สินค้าวางขาย (${state.products.length})</h2>
+          ${productListHtml}
+
+          <h2 style="margin:14px 0 0; font-size:1.08rem;">งานแจกฟรี & สุ่มผู้โชคดี (${state.giveaways.length})</h2>
           ${listHtml}
         </div>
         ${modalHtml}
@@ -2043,6 +2277,7 @@
         document.getElementById("navSignOutBtn")?.addEventListener("click", handleUserSignOut);
       } else if (isRealSignedIn() && state.discordProfile) {
         el.innerHTML = `
+          <a href="#topup" class="nav-pill-outline" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">฿ ${(Number(state.balance) || 0).toFixed(2)}</a>
           <button id="navSignOutBtn" class="nav-pill-outline">@${esc(state.discordProfile.username)}</button>
           <a href="#inbox" class="nav-pill-blue">My Keys →</a>
         `;
@@ -2057,6 +2292,262 @@
       }
     }
 
+    function renderShop() {
+      if (!state.productsLoaded) {
+        return `
+          <div class="page-header">
+            <h1>Key Store</h1>
+            <p>กำลังโหลดรายการสินค้า...</p>
+          </div>
+          <div class="grid">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+        `;
+      }
+      if (state.products.length === 0) {
+        return `
+          <div class="page-header">
+            <h1>Key Store</h1>
+            <p>ยังไม่มีสินค้าวางจำหน่ายในขณะนี้</p>
+          </div>
+          <div class="empty-state">แอดมินสามารถเพิ่มสินค้าใหม่ได้ที่หน้า Admin</div>
+        `;
+      }
+
+      const cards = state.products.map((p) => {
+        const total = Number(p.total) || 0;
+        const left = Math.max(0, total - (Number(p.next) || 0));
+        const inStock = Boolean(p.open) && left > 0;
+        const price = Number(p.price) || 0;
+        const coverHtml = p.imageUrl
+          ? `<img class="card-cover" src="${esc(p.imageUrl)}" alt="${esc(p.title)}" loading="lazy" />`
+          : `<div class="card-cover-default"><img src="./ZenithHubLogo.png" alt="Zenith Hub" loading="lazy" /></div>`;
+        const chipsHtml = (Array.isArray(p.chips) ? p.chips : [])
+          .map((c) => `<span class="chip">${esc(c)}</span>`)
+          .join("");
+
+        return `
+          <a class="card clickable" href="#p-${encodeURIComponent(p.id)}">
+            ${coverHtml}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="pill">${esc(p.badge || "KEY")}</span>
+              <span style="font-weight:800; font-size:1.08rem; color:#d8b4fe;">฿${price.toFixed(2)}</span>
+            </div>
+            <h2 class="card-title">${esc(p.title)}</h2>
+            ${chipsHtml ? `<div class="chips">${chipsHtml}</div>` : ""}
+            <div class="card-meta">
+              <span class="pill ${inStock ? "open" : "closed"}">${inStock ? "พร้อมส่ง" : "สินค้าหมด"}</span>
+              <span>คงเหลือ ${left} ชิ้น</span>
+            </div>
+          </a>
+        `;
+      }).join("");
+
+      return `
+        <div class="page-header">
+          <h1>Key Store</h1>
+          <p>เลือกซื้อคีย์พร้อมรับสินค้าเข้ากล่อง Inbox ทันทีตลอด 24 ชั่วโมง</p>
+        </div>
+        <div class="grid">${cards}</div>
+      `;
+    }
+
+    function renderProductDetail(pid) {
+      if (!state.productsLoaded) {
+        return `<div class="detail-wrap"><div class="empty-state">กำลังโหลดข้อมูลสินค้า...</div></div>`;
+      }
+      const p = state.products.find((x) => x.id === pid);
+      if (!p) {
+        return `
+          <div class="detail-wrap">
+            <a href="#shop" class="back-link">← กลับหน้าร้านค้า</a>
+            <div class="empty-state">ไม่พบสินค้านี้</div>
+          </div>
+        `;
+      }
+      const total = Math.max(0, Number(p.total) || 0);
+      const left = Math.max(0, total - (Number(p.next) || 0));
+      const inStock = Boolean(p.open) && left > 0;
+      const price = Math.round((Number(p.price) || 0) * 100) / 100;
+      const bal = Number(state.balance) || 0;
+
+      const r = 74;
+      const circumference = 2 * Math.PI * r;
+      const ratio = total > 0 ? left / total : 0;
+      const dashOffset = circumference * (1 - ratio);
+
+      let actionHtml = "";
+      if (!inStock) {
+        actionHtml = `
+          <div class="ended-box">
+            <strong>สินค้าหมดชั่วคราว</strong>
+            กรุณารอแอดมินเติมสต็อกคีย์รอบถัดไป
+          </div>
+        `;
+      } else if (!isRealSignedIn()) {
+        actionHtml = `
+          <button id="connectDiscordBtn" class="btn btn-primary" style="background:linear-gradient(135deg,#5865F2 0%,#4752C4 100%);">
+            Login Discord เพื่อสั่งซื้อ
+          </button>
+        `;
+      } else if (bal < price) {
+        actionHtml = `
+          <a href="#topup" class="btn btn-primary">
+            ยอดเงินไม่พอ (เติมเงินอีก ฿${(price - bal).toFixed(2)})
+          </a>
+        `;
+      } else {
+        actionHtml = `
+          <button id="buyProductBtn" class="btn btn-primary" ${state.busyBuy ? "disabled" : ""}>
+            ${state.busyBuy ? "กำลังสั่งซื้อ..." : `สั่งซื้อทันที • ฿${price.toFixed(2)}`}
+          </button>
+        `;
+      }
+
+      const boughtHtml = state.lastBoughtResult && state.lastBoughtResult.pid === p.id
+        ? `
+          <div class="claimed-box">
+            <div style="font-size:0.86rem; color:#86efac; font-weight:600;">สั่งซื้อสำเร็จ! บันทึกคีย์ไว้ใน Inbox แล้ว</div>
+            <div class="key-row">
+              <span class="key-code">${esc(state.lastBoughtResult.key)}</span>
+              <button class="btn btn-sm" data-copy="${esc(state.lastBoughtResult.key)}">Copy</button>
+            </div>
+          </div>
+        `
+        : "";
+
+      return `
+        <div class="detail-wrap">
+          <a href="#shop" class="back-link">← กลับหน้าร้านค้า</a>
+          <div class="detail-card">
+            <span class="pill">${esc(p.badge || "KEY")}</span>
+            <h1 class="detail-title">${esc(p.title)}</h1>
+            <div style="font-size:1.55rem; font-weight:800; color:#c084fc;">฿${price.toFixed(2)}</div>
+
+            <div class="ring-box">
+              <svg class="ring-svg" viewBox="0 0 176 176">
+                <circle class="ring-bg" cx="88" cy="88" r="${r}" />
+                <circle
+                  class="ring-fg ${!inStock ? "empty" : ""}"
+                  cx="88"
+                  cy="88"
+                  r="${r}"
+                  stroke-dasharray="${circumference.toFixed(2)}"
+                  stroke-dashoffset="${dashOffset.toFixed(2)}"
+                />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-num">${left}</span>
+                <span class="ring-sub">in stock</span>
+              </div>
+            </div>
+
+            <div class="chips detail-chips">
+              <span class="pill ${inStock ? "open" : "closed"}">${inStock ? "พร้อมส่ง" : "หมดสต็อก"}</span>
+              ${(Array.isArray(p.chips) ? p.chips : []).map((c) => `<span class="chip">${esc(c)}</span>`).join("")}
+            </div>
+            ${isRealSignedIn() ? `<div class="muted">ยอดเงินคงเหลือของคุณ: <strong style="color:#fff;">฿${bal.toFixed(2)}</strong></div>` : ""}
+            ${actionHtml}
+            ${boughtHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTopup() {
+      if (!isRealSignedIn()) {
+        return `
+          <div class="page-header">
+            <h1>Top-up Wallet</h1>
+            <p>เติมเงินเข้าระบบอัตโนมัติผ่าน PromptPay (เช็กสลิป EasySlip) หรือซองอั่งเปา TrueMoney</p>
+          </div>
+          <div class="stack">
+            <div class="empty-state" style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+              <span>กรุณาเข้าสู่ระบบด้วย Discord ก่อนเติมเงินเพื่อผูกยอดเงินกับบัญชีของคุณ</span>
+              <button id="topupLoginBtn" class="btn btn-primary" style="max-width:260px;">Login Discord</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const bal = Number(state.balance) || 0;
+      const ppTarget = state.paymentConfig.promptpayId || "";
+      const amtNum = Number(state.qrAmount) || 0;
+      const qrPayload = ppTarget ? buildPromptPayPayload(ppTarget, amtNum) : "";
+      const qrImgUrl = qrPayload
+        ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=${encodeURIComponent(qrPayload)}`
+        : "";
+
+      const historyHtml = state.topups.length === 0
+        ? `<div class="muted" style="text-align:center; padding:18px;">ยังไม่มีประวัติการเติมเงิน</div>`
+        : state.topups.slice(0, 8).map((t) => {
+          const dt = t.at?.toDate ? t.at.toDate().toLocaleString("th-TH") : "เมื่อสักครู่";
+          const label = t.method === "truemoney_angpao" ? "ซองอั่งเปา TrueMoney" : "สแกนสลิป PromptPay";
+          return `
+            <div class="admin-row">
+              <div>
+                <div style="font-weight:600;">${label}</div>
+                <div class="muted">${esc(dt)}</div>
+              </div>
+              <div style="font-weight:800; color:#86efac;">+฿${(Number(t.amount) || 0).toFixed(2)}</div>
+            </div>
+          `;
+        }).join("");
+
+      return `
+        <div class="page-header">
+          <h1>Top-up Wallet</h1>
+          <p>ยอดเงินปัจจุบันของคุณ: <strong style="color:#c084fc; font-size:1.15rem;">฿${bal.toFixed(2)}</strong></p>
+        </div>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); align-items:start;">
+          <form id="slipTopupForm" class="form-card">
+            <span class="pill">PROMPTPAY + EASYSLIP</span>
+            <h2 style="margin:0; font-size:1.12rem;">โอนธนาคาร & แนบสลิปเช็กอัตโนมัติ</h2>
+            ${qrImgUrl ? `
+              <div style="text-align:center; padding:12px; background:#060911; border-radius:14px; border:1px solid var(--border);">
+                <img src="${esc(qrImgUrl)}" alt="PromptPay QR" style="width:190px; height:190px; border-radius:10px; background:#fff;" />
+                ${state.paymentConfig.receiverName ? `<div class="muted" style="margin-top:8px;">ชื่อบัญชีผู้รับ: <strong style="color:#fff;">${esc(state.paymentConfig.receiverName)}</strong></div>` : ""}
+              </div>
+              <div class="field">
+                <label for="qrAmtInput">ระบุยอดเงินเพื่อสร้าง QR (เว้นว่าง = กรอกยอดในแอปธนาคารเอง)</label>
+                <input id="qrAmtInput" type="number" min="1" step="0.01" class="input" placeholder="เช่น 100" value="${esc(state.qrAmount)}" />
+              </div>
+            ` : `<div class="muted">โอนเข้าบัญชีของร้านแล้วอัปโหลดรูปสลิปที่มี QR Code ด้านล่าง</div>`}
+            <div class="field">
+              <label for="slipFileInput">เลือกรูปสลิปโอนเงิน (ต้องเห็น QR ชัดเจน)</label>
+              <input id="slipFileInput" type="file" accept="image/*" class="input" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="max-width:none;" ${state.busyTopup ? "disabled" : ""}>
+              ${state.busyTopup ? "กำลังตรวจสอบสลิป..." : "ยืนยันสลิปเติมเงิน"}
+            </button>
+          </form>
+
+          <form id="angpaoTopupForm" class="form-card">
+            <span class="pill">TRUEMONEY WALLET</span>
+            <h2 style="margin:0; font-size:1.12rem;">ซองของขวัญอั่งเปา TrueMoney</h2>
+            <div class="muted" style="line-height:1.55;">
+              สร้างซองของขวัญในแอป TrueMoney (เลือกแบ่งจำนวนเงินเท่ากัน 1 คน) แล้ววางลิงก์ด้านล่างเพื่อรับเครดิตทันที
+            </div>
+            <div class="field">
+              <label for="angpaoUrlInput">ลิงก์ซองของขวัญ</label>
+              <input id="angpaoUrlInput" class="input" placeholder="https://gift.truemoney.com/campaign/?v=..." required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="max-width:none;" ${state.busyTopup ? "disabled" : ""}>
+              ${state.busyTopup ? "กำลังรับซองอั่งเปา..." : "เติมเงินด้วยซองอั่งเปา"}
+            </button>
+          </form>
+        </div>
+
+        <section style="margin-top:32px; max-width:680px; margin-left:auto; margin-right:auto;">
+          <h2 style="font-size:1.08rem; margin-bottom:12px;">ประวัติการเติมเงินล่าสุด</h2>
+          <div class="stack">${historyHtml}</div>
+        </section>
+      `;
+    }
+
     function render() {
       const route = getRoute();
       updateNavActive(route.name);
@@ -2069,6 +2560,9 @@
 
       let body = "";
       if (route.name === "detail") body = renderDetail(route.id);
+      else if (route.name === "product") body = renderProductDetail(route.id);
+      else if (route.name === "shop") body = renderShop();
+      else if (route.name === "topup") body = renderTopup();
       else if (route.name === "giveaways") body = renderHome(true);
       else if (route.name === "inbox") body = renderInbox();
       else if (route.name === "admin") body = renderAdmin();
@@ -2191,6 +2685,21 @@
         document.getElementById("discordLoginInboxBtn")?.addEventListener("click", handleConnectDiscord);
       }
 
+      if (route.name === "product") {
+        document.getElementById("connectDiscordBtn")?.addEventListener("click", handleConnectDiscord);
+        document.getElementById("buyProductBtn")?.addEventListener("click", () => handleBuyProduct(route.id));
+      }
+
+      if (route.name === "topup") {
+        document.getElementById("topupLoginBtn")?.addEventListener("click", handleConnectDiscord);
+        document.getElementById("qrAmtInput")?.addEventListener("change", (e) => {
+          state.qrAmount = e.target.value;
+          render();
+        });
+        document.getElementById("slipTopupForm")?.addEventListener("submit", handleTopupSlip);
+        document.getElementById("angpaoTopupForm")?.addEventListener("submit", handleTopupAngpao);
+      }
+
       if (route.name === "detail") {
         document.getElementById("shareLinkBtn")?.addEventListener("click", async () => {
           try {
@@ -2220,9 +2729,20 @@
         const closeAdminModal = () => {
           state.adminModal = null;
           state.editingId = null;
+          state.editingProductId = null;
           state.viewingKeys = null;
           render();
         };
+        document.getElementById("openCreateProductBtn")?.addEventListener("click", () => {
+          state.adminModal = "createProduct";
+          state.statusMsg = null;
+          render();
+        });
+        document.getElementById("openPaymentModalBtn")?.addEventListener("click", () => {
+          state.adminModal = "payment";
+          state.statusMsg = null;
+          render();
+        });
         document.getElementById("openCreateModalBtn")?.addEventListener("click", () => {
           state.adminModal = "create";
           state.statusMsg = null;
@@ -2236,6 +2756,30 @@
         document.getElementById("closeAdminModalBtn")?.addEventListener("click", closeAdminModal);
         document.getElementById("adminModalBackdrop")?.addEventListener("click", (e) => {
           if (e.target.id === "adminModalBackdrop") closeAdminModal();
+        });
+        document.getElementById("paymentForm")?.addEventListener("submit", handleSavePayment);
+        document.getElementById("createProductForm")?.addEventListener("submit", handleCreateProduct);
+        document.getElementById("editProductForm")?.addEventListener("submit", handleEditProduct);
+        document.querySelectorAll("[data-pviewkeys]").forEach((btn) => {
+          btn.addEventListener("click", () => handleViewProductKeys(btn.getAttribute("data-pviewkeys")));
+        });
+        document.querySelectorAll("[data-pedit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.editingProductId = btn.getAttribute("data-pedit");
+            state.adminModal = "editProduct";
+            state.statusMsg = null;
+            render();
+          });
+        });
+        document.querySelectorAll("[data-ptoggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-ptoggle");
+            const currentlyOpen = btn.getAttribute("data-open") === "1";
+            handleToggleProduct(pid, !currentlyOpen);
+          });
+        });
+        document.querySelectorAll("[data-pdelete]").forEach((btn) => {
+          btn.addEventListener("click", () => handleDeleteProduct(btn.getAttribute("data-pdelete")));
         });
         document.getElementById("webhookForm")?.addEventListener("submit", handleSaveWebhook);
         document.getElementById("gMode")?.addEventListener("change", (e) => {
@@ -2425,6 +2969,10 @@
       }
     }
 
+    function isStaticGithubHost() {
+      return window.location.hostname.endsWith("github.io");
+    }
+
     function handleConnectDiscord() {
       state.statusMsg = null;
       if (!DISCORD_CLIENT_ID || DISCORD_CLIENT_ID.includes("YOUR_")) {
@@ -2434,11 +2982,22 @@
       }
       sessionStorage.setItem("zenith_post_discord_hash", window.location.hash || "#");
       const redirectUri = window.location.origin + window.location.pathname;
-      const url = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=identify`;
+      const responseType = isStaticGithubHost() ? "token" : "code";
+      const url = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(DISCORD_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=${responseType}&scope=identify`;
       window.location.href = url;
     }
 
     function captureDiscordHashOnBoot() {
+      const searchParams = new URLSearchParams(window.location.search);
+      const code = searchParams.get("code");
+      if (code) {
+        sessionStorage.setItem("zenith_discord_code", code);
+        const backHash = sessionStorage.getItem("zenith_post_discord_hash") || "#";
+        sessionStorage.removeItem("zenith_post_discord_hash");
+        window.history.replaceState({}, document.title, window.location.origin + window.location.pathname + backHash);
+        return;
+      }
+
       const h = window.location.hash || "";
       if (!h.includes("access_token=")) return;
       const params = new URLSearchParams(h.replace(/^#/, ""));
@@ -2452,6 +3011,32 @@
     }
 
     async function syncDiscordTokenIfNeeded() {
+      const code = sessionStorage.getItem("zenith_discord_code");
+      if (code) {
+        sessionStorage.removeItem("zenith_discord_code");
+        try {
+          const redirectUri = window.location.origin + window.location.pathname;
+          const res = await fetch("/api/discord-auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, redirect_uri: redirectUri })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.token) {
+            throw new Error(data.error || "เข้าสู่ระบบ Discord ไม่สำเร็จ");
+          }
+          localStorage.setItem("zenith_discord_profile", JSON.stringify(data.user));
+          state.discordProfile = data.user;
+          await signInWithCustomToken(auth, data.token);
+          showToast(`เข้าสู่ระบบ @${data.user.username} แล้ว`);
+          render();
+        } catch (err) {
+          state.statusMsg = { type: "error", text: friendlyError(err) };
+          render();
+        }
+        return;
+      }
+
       const token = sessionStorage.getItem("zenith_discord_token");
       if (!token) return;
       sessionStorage.removeItem("zenith_discord_token");
@@ -2477,6 +3062,230 @@
           });
         }
         state.statusMsg = { type: "success", text: `เข้าสู่ระบบ Discord (@${username}) เรียบร้อยแล้ว` };
+        render();
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+        render();
+      }
+    }
+
+    async function handleBuyProduct(pid) {
+      if (state.busyBuy) return;
+      if (!isRealSignedIn()) { handleConnectDiscord(); return; }
+      state.statusMsg = null;
+      state.busyBuy = true;
+      render();
+      try {
+        const res = await callApi("/api/buy", { pid });
+        state.lastBoughtResult = { pid, key: res.key };
+        state.balance = Number(res.newBalance) || 0;
+        launchConfetti();
+        showToast("สั่งซื้อคีย์สำเร็จ! บันทึกเข้า Inbox แล้ว");
+      } catch (err) {
+        state.statusMsg = { type: "error", text: err.message || friendlyError(err) };
+      } finally {
+        state.busyBuy = false;
+        render();
+      }
+    }
+
+    async function handleTopupAngpao(e) {
+      e.preventDefault();
+      if (state.busyTopup) return;
+      const url = document.getElementById("angpaoUrlInput").value.trim();
+      state.statusMsg = null;
+      state.busyTopup = true;
+      render();
+      try {
+        const res = await callApi("/api/topup-angpao", { url });
+        state.balance = Number(res.newBalance) || 0;
+        launchConfetti();
+        showToast(`เติมเงินสำเร็จ +฿${Number(res.amount).toFixed(2)}`);
+        state.statusMsg = { type: "success", text: `รับซองอั่งเปาสำเร็จ +฿${Number(res.amount).toFixed(2)}` };
+      } catch (err) {
+        state.statusMsg = { type: "error", text: err.message || friendlyError(err) };
+      } finally {
+        state.busyTopup = false;
+        render();
+      }
+    }
+
+    async function handleTopupSlip(e) {
+      e.preventDefault();
+      if (state.busyTopup) return;
+      const file = document.getElementById("slipFileInput")?.files?.[0];
+      if (!file) return;
+      state.statusMsg = null;
+      state.busyTopup = true;
+      render();
+      try {
+        const qrPayload = await decodeQrFromFile(file);
+        if (!qrPayload) {
+          throw new Error("ไม่พบ QR Code ในรูปสลิป กรุณาใช้รูปสลิปต้นฉบับที่เห็น QR ชัดเจน");
+        }
+        const res = await callApi("/api/topup-slip", { payload: qrPayload });
+        state.balance = Number(res.newBalance) || 0;
+        launchConfetti();
+        showToast(`เติมเงินสำเร็จ +฿${Number(res.amount).toFixed(2)}`);
+        state.statusMsg = { type: "success", text: `ตรวจสอบสลิปผ่าน! เติมเงิน +฿${Number(res.amount).toFixed(2)} เรียบร้อย` };
+      } catch (err) {
+        state.statusMsg = { type: "error", text: err.message || friendlyError(err) };
+      } finally {
+        state.busyTopup = false;
+        render();
+      }
+    }
+
+    async function handleSavePayment(e) {
+      e.preventDefault();
+      const promptpayId = document.getElementById("ppIdInput").value.trim();
+      const receiverName = document.getElementById("ppNameInput").value.trim();
+      const truemoneyPhone = document.getElementById("tmPhoneInput").value.trim();
+      state.statusMsg = null;
+      try {
+        const nextPay = { promptpayId, receiverName, truemoneyPhone };
+        await setDoc(doc(db, "site", "payment"), nextPay, { merge: true });
+        state.paymentConfig = nextPay;
+        state.adminModal = null;
+        showToast("บันทึกช่องทางรับเงินแล้ว");
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+      }
+      render();
+    }
+
+    async function handleCreateProduct(e) {
+      e.preventDefault();
+      const title = document.getElementById("pTitle").value.trim();
+      const badge = document.getElementById("pBadge").value.trim();
+      const price = Math.max(0, Math.round((Number(document.getElementById("pPrice").value) || 0) * 100) / 100);
+      const chips = document.getElementById("pChips").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const imageUrl = document.getElementById("pImage").value.trim();
+      const keys = document.getElementById("pKeys").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+      if (!title || !badge || keys.length === 0) {
+        state.statusMsg = { type: "error", text: "กรุณากรอกข้อมูลสินค้าและใส่คีย์อย่างน้อย 1 ชิ้น" };
+        render();
+        return;
+      }
+      state.statusMsg = null;
+      state.busyAdmin = true;
+      render();
+      try {
+        const pRef = await addDoc(collection(db, "products"), {
+          title,
+          badge,
+          price,
+          chips,
+          imageUrl,
+          total: keys.length,
+          next: 0,
+          open: true,
+          createdAt: serverTimestamp()
+        });
+        const CHUNK = 450;
+        for (let i = 0; i < keys.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          keys.slice(i, i + CHUNK).forEach((val, offset) => {
+            batch.set(doc(db, "products", pRef.id, "keys", String(i + offset)), { v: val });
+          });
+          await batch.commit();
+        }
+        state.adminModal = null;
+        showToast(`ลงขาย "${title}" (${keys.length} ชิ้น) แล้ว`);
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+      } finally {
+        state.busyAdmin = false;
+        render();
+      }
+    }
+
+    async function handleEditProduct(e) {
+      e.preventDefault();
+      const pid = state.editingProductId;
+      const target = state.products.find((x) => x.id === pid);
+      if (!target) return;
+      const title = document.getElementById("epTitle").value.trim();
+      const badge = document.getElementById("epBadge").value.trim();
+      const price = Math.max(0, Math.round((Number(document.getElementById("epPrice").value) || 0) * 100) / 100);
+      const chips = document.getElementById("epChips").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const imageUrl = document.getElementById("epImage").value.trim();
+      const addKeys = document.getElementById("epAddKeys").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+      state.statusMsg = null;
+      state.busyAdmin = true;
+      render();
+      try {
+        const oldTotal = Number(target.total) || 0;
+        const CHUNK = 450;
+        for (let i = 0; i < addKeys.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          addKeys.slice(i, i + CHUNK).forEach((val, offset) => {
+            batch.set(doc(db, "products", pid, "keys", String(oldTotal + i + offset)), { v: val });
+          });
+          await batch.commit();
+        }
+        await updateDoc(doc(db, "products", pid), {
+          title,
+          badge,
+          price,
+          chips,
+          imageUrl,
+          total: oldTotal + addKeys.length
+        });
+        state.editingProductId = null;
+        state.adminModal = null;
+        showToast("บันทึกการแก้ไขสินค้าแล้ว");
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+      } finally {
+        state.busyAdmin = false;
+        render();
+      }
+    }
+
+    async function handleToggleProduct(pid, nextOpen) {
+      try {
+        await updateDoc(doc(db, "products", pid), { open: nextOpen });
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+        render();
+      }
+    }
+
+    async function handleDeleteProduct(pid) {
+      if (!confirm("ยืนยันการลบสินค้านี้และคีย์คงเหลือทั้งหมด?")) return;
+      try {
+        const snap = await getDocs(collection(db, "products", pid, "keys"));
+        const docs = snap.docs;
+        const CHUNK = 450;
+        for (let i = 0; i < docs.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + CHUNK).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await deleteDoc(doc(db, "products", pid));
+        showToast("ลบสินค้าเรียบร้อยแล้ว");
+      } catch (err) {
+        state.statusMsg = { type: "error", text: friendlyError(err) };
+        render();
+      }
+    }
+
+    async function handleViewProductKeys(pid) {
+      const target = state.products.find((x) => x.id === pid);
+      if (!target) return;
+      try {
+        const snap = await getDocs(collection(db, "products", pid, "keys"));
+        const nextIdx = Number(target.next) || 0;
+        const remaining = snap.docs
+          .map((d) => ({ idx: Number(d.id), v: d.data().v }))
+          .filter((item) => Number.isFinite(item.idx) && item.idx >= nextIdx)
+          .sort((a, b) => a.idx - b.idx)
+          .map((item) => item.v);
+        state.viewingKeys = { gid: pid, title: target.title, keys: remaining };
+        state.adminModal = "keys";
         render();
       } catch (err) {
         state.statusMsg = { type: "error", text: friendlyError(err) };
@@ -2805,6 +3614,21 @@
       if (unsubInbox) unsubInbox();
       if (unsubCd) unsubCd();
       if (unsubDiscord) unsubDiscord();
+      if (unsubUserDoc) unsubUserDoc();
+      if (unsubTopups) unsubTopups();
+
+      unsubUserDoc = onSnapshot(doc(db, "users", uid), (snap) => {
+        state.balance = snap.exists() ? (Number(snap.data().balance) || 0) : 0;
+        renderNavAuth();
+        const r = getRoute().name;
+        if (r === "topup" || r === "product") render();
+      });
+
+      const topupsQ = query(collection(db, "users", uid, "topups"), orderBy("at", "desc"));
+      unsubTopups = onSnapshot(topupsQ, (snap) => {
+        state.topups = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (getRoute().name === "topup") render();
+      });
 
       const inboxQ = query(collection(db, "users", uid, "inbox"), orderBy("at", "desc"));
       unsubInbox = onSnapshot(inboxQ, (snap) => {
@@ -2908,6 +3732,32 @@
           render();
         }
       );
+
+      const pQuery = query(collection(db, "products"), orderBy("createdAt", "desc"));
+      unsubProducts = onSnapshot(
+        pQuery,
+        (snap) => {
+          state.products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          state.productsLoaded = true;
+          render();
+        },
+        () => {
+          state.productsLoaded = true;
+          render();
+        }
+      );
+
+      onSnapshot(doc(db, "site", "payment"), (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          state.paymentConfig = {
+            promptpayId: d.promptpayId || "",
+            receiverName: d.receiverName || "",
+            truemoneyPhone: d.truemoneyPhone || ""
+          };
+          if (getRoute().name === "topup") render();
+        }
+      });
 
       onSnapshot(doc(db, "site", "settings"), (snap) => {
         state.discordInviteUrl = snap.exists() ? (snap.data().discordInviteUrl || "") : "";
