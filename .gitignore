@@ -1,8 +1,0 @@
-node_modules/
-.vercel/
-.env
-.env.*
-*.lua
-key.txt
-Test!
-discord-auth-worker.js
