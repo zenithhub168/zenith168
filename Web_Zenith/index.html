@@ -1234,6 +1234,7 @@
       updateDoc,
       deleteDoc,
       query,
+      where,
       orderBy,
       onSnapshot,
       runTransaction,
@@ -1282,7 +1283,9 @@
       productsLoaded: false,
       balance: 0,
       topups: [],
-      paymentConfig: { promptpayId: "", receiverName: "", truemoneyPhone: "" },
+      pendingSlips: [],
+      myPendingSlips: [],
+      paymentConfig: { promptpayId: "", receiverName: "", truemoneyPhone: "", slipVerifyMode: "manual" },
       qrAmount: "",
       busyTopup: false,
       busyBuy: false,
@@ -1316,6 +1319,8 @@
     let unsubDiscord = null;
     let unsubUserDoc = null;
     let unsubTopups = null;
+    let unsubMyPending = null;
+    let unsubAdminPending = null;
     let unsubEntries = null;
     let countdownTimer = null;
 
@@ -1466,6 +1471,20 @@
       const imgData = ctx.getImageData(0, 0, w, h);
       const qr = window.jsQR ? window.jsQR(imgData.data, w, h) : null;
       return qr?.data || null;
+    }
+
+    async function compressSlipPreview(file) {
+      const bitmap = await createImageBitmap(file);
+      const maxW = 540;
+      const scale = Math.min(1, maxW / bitmap.width);
+      const w = Math.round(bitmap.width * scale);
+      const h = Math.round(bitmap.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      return canvas.toDataURL("image/jpeg", 0.72);
     }
 
     async function callApi(path, payload) {
@@ -2149,8 +2168,52 @@
                   <label for="tmPhoneInput">เบอร์รับซองอั่งเปา TrueMoney (10 หลัก)</label>
                   <input id="tmPhoneInput" class="input" placeholder="0812345678" value="${esc(state.paymentConfig.truemoneyPhone || "")}" />
                 </div>
+                <div class="field">
+                  <label for="slipModeInput">โหมดตรวจสอบสลิป PromptPay</label>
+                  <select id="slipModeInput" class="input">
+                    <option value="manual" ${state.paymentConfig.slipVerifyMode !== "easyslip" ? "selected" : ""}>ตรวจสลิปเองฟรี (สแกน QR กันสลิปซ้ำ + แจ้ง Discord + อนุมัติใน Admin)</option>
+                    <option value="easyslip" ${state.paymentConfig.slipVerifyMode === "easyslip" ? "selected" : ""}>EasySlip API (ตรวจอัตโนมัติทันที)</option>
+                  </select>
+                </div>
                 <button type="submit" class="btn btn-primary" style="max-width:none;">บันทึกช่องทางรับเงิน</button>
               </form>
+            </div>
+          </div>
+        `;
+      } else if (state.adminModal === "pendingSlips") {
+        const pendingHtml = state.pendingSlips.length === 0
+          ? `<div class="muted" style="text-align:center; padding:24px;">ยังไม่มีสลิปรอตรวจสอบในขณะนี้</div>`
+          : state.pendingSlips.map((s) => {
+            const dt = s.createdAt?.toDate ? s.createdAt.toDate().toLocaleString("th-TH") : "เมื่อสักครู่";
+            return `
+              <div class="admin-row" style="flex-direction:column; align-items:stretch; gap:10px; background:rgba(15,15,24,0.85);">
+                <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <div>
+                    <div style="font-weight:700;">@${esc(s.username || s.uid)} • <span style="color:#c084fc;">${esc(s.bankName || "PromptPay")}</span></div>
+                    <div class="muted">${esc(dt)} • Ref: <code>${esc(s.transRef)}</code></div>
+                  </div>
+                  <div style="font-weight:800; color:#fde68a; font-size:1.08rem;">฿${(Number(s.amount) || 0).toFixed(2)}</div>
+                </div>
+                ${s.slipPreview ? `
+                  <div style="text-align:center; background:#050509; border-radius:10px; padding:8px; border:1px solid var(--border);">
+                    <img src="${esc(s.slipPreview)}" alt="Slip Preview" style="max-height:260px; max-width:100%; border-radius:8px; object-fit:contain;" />
+                  </div>
+                ` : `<div class="muted">ไม่มีภาพตัวอย่างสลิป</div>`}
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <input type="number" step="0.01" min="1" class="input" data-slip-amt="${esc(s.transRef)}" value="${Number(s.amount) || 0}" style="max-width:140px; padding:8px 10px;" />
+                  <button type="button" class="btn btn-primary btn-sm" style="width:auto; padding:8px 16px;" data-approve-slip="${esc(s.transRef)}">อนุมัติเติมเงิน</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-reject-slip="${esc(s.transRef)}">ปฏิเสธ</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+        modalHtml = `
+          <div class="modal-backdrop" id="adminModalBackdrop">
+            <div class="modal-card" style="max-width:620px; max-height:86vh; overflow-y:auto;">
+              <button type="button" class="modal-close" id="closeAdminModalBtn">×</button>
+              <h2 style="margin:0 36px 14px 0; font-size:1.12rem;">รายการสลิปรอตรวจสอบ (${state.pendingSlips.length})</h2>
+              <div class="stack">${pendingHtml}</div>
             </div>
           </div>
         `;
@@ -2245,6 +2308,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="openCreateProductBtn" class="btn btn-primary" style="width:auto; padding:10px 18px;">+ เพิ่มสินค้าขาย</button>
+              <button id="openPendingSlipsBtn" class="btn btn-sm" style="padding:10px 14px; ${state.pendingSlips.length > 0 ? "border-color:rgba(245,158,11,0.55); color:#fde68a; background:rgba(245,158,11,0.14);" : ""}">สลิปรอตรวจ (${state.pendingSlips.length})</button>
               <button id="openCreateModalBtn" class="btn btn-sm" style="padding:10px 14px;">+ สร้างงานแจกฟรี</button>
               <button id="openPaymentModalBtn" class="btn btn-sm" style="padding:10px 14px;">ตั้งค่ารับเงิน</button>
               <button id="openWebhookModalBtn" class="btn btn-sm" style="padding:10px 14px;">ตั้งค่า Discord</button>
@@ -2496,6 +2560,30 @@
           `;
         }).join("");
 
+      const isManualSlip = state.paymentConfig.slipVerifyMode !== "easyslip";
+      const myPendingHtml = state.myPendingSlips.length === 0
+        ? ""
+        : `
+          <section style="margin-top:26px; max-width:680px; margin-left:auto; margin-right:auto;">
+            <h2 style="font-size:1.08rem; margin-bottom:12px;">สถานะสลิปที่ส่งตรวจสอบ</h2>
+            <div class="stack">
+              ${state.myPendingSlips.slice(0, 5).map((s) => {
+                const stColor = s.status === "approved" ? "#86efac" : s.status === "rejected" ? "#fca5a5" : "#fde68a";
+                const stText = s.status === "approved" ? "อนุมัติแล้ว" : s.status === "rejected" ? `ถูกปฏิเสธ${s.reason ? ` (${esc(s.reason)})` : ""}` : "รอแอดมินตรวจสอบ";
+                return `
+                  <div class="admin-row">
+                    <div>
+                      <div style="font-weight:600;">${esc(s.bankName || "PromptPay")} • ฿${(Number(s.amount) || 0).toFixed(2)}</div>
+                      <div class="muted">Ref: ${esc(s.transRef)}</div>
+                    </div>
+                    <div style="font-weight:700; color:${stColor};">${stText}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        `;
+
       return `
         <div class="page-header">
           <h1>Top-up Wallet</h1>
@@ -2504,24 +2592,24 @@
 
         <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); align-items:start;">
           <form id="slipTopupForm" class="form-card">
-            <span class="pill">PROMPTPAY + EASYSLIP</span>
-            <h2 style="margin:0; font-size:1.12rem;">โอนธนาคาร & แนบสลิปเช็กอัตโนมัติ</h2>
+            <span class="pill">${isManualSlip ? "PROMPTPAY • ตรวจ QR กันสลิปซ้ำ" : "PROMPTPAY + EASYSLIP"}</span>
+            <h2 style="margin:0; font-size:1.12rem;">${isManualSlip ? "โอนธนาคาร & แนบสลิป (รอแอดมินกดอนุมัติ)" : "โอนธนาคาร & แนบสลิปเช็กอัตโนมัติ"}</h2>
             ${qrImgUrl ? `
               <div style="text-align:center; padding:12px; background:#060911; border-radius:14px; border:1px solid var(--border);">
                 <img src="${esc(qrImgUrl)}" alt="PromptPay QR" style="width:190px; height:190px; border-radius:10px; background:#fff;" />
                 ${state.paymentConfig.receiverName ? `<div class="muted" style="margin-top:8px;">ชื่อบัญชีผู้รับ: <strong style="color:#fff;">${esc(state.paymentConfig.receiverName)}</strong></div>` : ""}
               </div>
-              <div class="field">
-                <label for="qrAmtInput">ระบุยอดเงินเพื่อสร้าง QR (เว้นว่าง = กรอกยอดในแอปธนาคารเอง)</label>
-                <input id="qrAmtInput" type="number" min="1" step="0.01" class="input" placeholder="เช่น 100" value="${esc(state.qrAmount)}" />
-              </div>
             ` : `<div class="muted">โอนเข้าบัญชีของร้านแล้วอัปโหลดรูปสลิปที่มี QR Code ด้านล่าง</div>`}
+            <div class="field">
+              <label for="qrAmtInput">${isManualSlip ? "จำนวนเงินที่โอน (บาท)" : "ระบุยอดเงินเพื่อสร้าง QR (เว้นว่าง = กรอกยอดในแอปธนาคารเอง)"}</label>
+              <input id="qrAmtInput" type="number" min="1" step="0.01" class="input" placeholder="เช่น 100" value="${esc(state.qrAmount)}" ${isManualSlip ? "required" : ""} />
+            </div>
             <div class="field">
               <label for="slipFileInput">เลือกรูปสลิปโอนเงิน (ต้องเห็น QR ชัดเจน)</label>
               <input id="slipFileInput" type="file" accept="image/*" class="input" required />
             </div>
             <button type="submit" class="btn btn-primary" style="max-width:none;" ${state.busyTopup ? "disabled" : ""}>
-              ${state.busyTopup ? "กำลังตรวจสอบสลิป..." : "ยืนยันสลิปเติมเงิน"}
+              ${state.busyTopup ? "กำลังตรวจสอบสลิป..." : (isManualSlip ? "ส่งสลิปตรวจสอบ" : "ยืนยันสลิปเติมเงิน")}
             </button>
           </form>
 
@@ -2540,6 +2628,8 @@
             </button>
           </form>
         </div>
+
+        ${myPendingHtml}
 
         <section style="margin-top:32px; max-width:680px; margin-left:auto; margin-right:auto;">
           <h2 style="font-size:1.08rem; margin-bottom:12px;">ประวัติการเติมเงินล่าสุด</h2>
@@ -2742,6 +2832,17 @@
           state.adminModal = "payment";
           state.statusMsg = null;
           render();
+        });
+        document.getElementById("openPendingSlipsBtn")?.addEventListener("click", () => {
+          state.adminModal = "pendingSlips";
+          state.statusMsg = null;
+          render();
+        });
+        document.querySelectorAll("[data-approve-slip]").forEach((btn) => {
+          btn.addEventListener("click", () => handleApproveSlip(btn.getAttribute("data-approve-slip")));
+        });
+        document.querySelectorAll("[data-reject-slip]").forEach((btn) => {
+          btn.addEventListener("click", () => handleRejectSlip(btn.getAttribute("data-reject-slip")));
         });
         document.getElementById("openCreateModalBtn")?.addEventListener("click", () => {
           state.adminModal = "create";
@@ -3115,6 +3216,13 @@
       if (state.busyTopup) return;
       const file = document.getElementById("slipFileInput")?.files?.[0];
       if (!file) return;
+      const isManual = state.paymentConfig.slipVerifyMode !== "easyslip";
+      const amtInput = Number(document.getElementById("qrAmtInput")?.value || state.qrAmount || 0);
+      if (isManual && (!Number.isFinite(amtInput) || amtInput <= 0)) {
+        state.statusMsg = { type: "error", text: "กรุณากรอกจำนวนเงินที่โอนให้ถูกต้อง" };
+        render();
+        return;
+      }
       state.statusMsg = null;
       state.busyTopup = true;
       render();
@@ -3123,11 +3231,24 @@
         if (!qrPayload) {
           throw new Error("ไม่พบ QR Code ในรูปสลิป กรุณาใช้รูปสลิปต้นฉบับที่เห็น QR ชัดเจน");
         }
-        const res = await callApi("/api/topup-slip", { payload: qrPayload });
-        state.balance = Number(res.newBalance) || 0;
-        launchConfetti();
-        showToast(`เติมเงินสำเร็จ +฿${Number(res.amount).toFixed(2)}`);
-        state.statusMsg = { type: "success", text: `ตรวจสอบสลิปผ่าน! เติมเงิน +฿${Number(res.amount).toFixed(2)} เรียบร้อย` };
+        const slipPreview = isManual ? await compressSlipPreview(file) : "";
+        const res = await callApi("/api/topup-slip", {
+          payload: qrPayload,
+          amount: amtInput,
+          slipPreview
+        });
+        if (res.pending) {
+          showToast(`ส่งสลิป ฿${Number(res.amount).toFixed(2)} รอแอดมินตรวจสอบแล้ว`);
+          state.statusMsg = {
+            type: "success",
+            text: `ส่งสลิป (${res.bankName}) ยอด ฿${Number(res.amount).toFixed(2)} เข้าคิวตรวจสอบแล้ว กรุณารอแอดมินกดอนุมัติ`
+          };
+        } else {
+          state.balance = Number(res.newBalance) || 0;
+          launchConfetti();
+          showToast(`เติมเงินสำเร็จ +฿${Number(res.amount).toFixed(2)}`);
+          state.statusMsg = { type: "success", text: `ตรวจสอบสลิปผ่าน! เติมเงิน +฿${Number(res.amount).toFixed(2)} เรียบร้อย` };
+        }
       } catch (err) {
         state.statusMsg = { type: "error", text: err.message || friendlyError(err) };
       } finally {
@@ -3136,14 +3257,41 @@
       }
     }
 
+    async function handleApproveSlip(transRef) {
+      const amtEl = document.querySelector(`[data-slip-amt="${CSS.escape(transRef)}"]`);
+      const amount = Math.round((Number(amtEl?.value || 0)) * 100) / 100;
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showToast("จำนวนเงินไม่ถูกต้อง", "error");
+        return;
+      }
+      try {
+        const res = await callApi("/api/admin-topups", { action: "approve", transRef, amount });
+        showToast(`อนุมัติ +฿${Number(res.amount).toFixed(2)} ให้ @${res.username} แล้ว`);
+      } catch (err) {
+        showToast(err.message || "อนุมัติไม่สำเร็จ", "error");
+      }
+    }
+
+    async function handleRejectSlip(transRef) {
+      const reason = prompt("เหตุผลที่ปฏิเสธสลิป (ปล่อยว่างได้):", "สลิปไม่ถูกต้องหรือยอดเงินไม่ตรง");
+      if (reason === null) return;
+      try {
+        await callApi("/api/admin-topups", { action: "reject", transRef, reason });
+        showToast("ปฏิเสธสลิปเรียบร้อยแล้ว");
+      } catch (err) {
+        showToast(err.message || "ปฏิเสธไม่สำเร็จ", "error");
+      }
+    }
+
     async function handleSavePayment(e) {
       e.preventDefault();
       const promptpayId = document.getElementById("ppIdInput").value.trim();
       const receiverName = document.getElementById("ppNameInput").value.trim();
       const truemoneyPhone = document.getElementById("tmPhoneInput").value.trim();
+      const slipVerifyMode = document.getElementById("slipModeInput")?.value === "easyslip" ? "easyslip" : "manual";
       state.statusMsg = null;
       try {
-        const nextPay = { promptpayId, receiverName, truemoneyPhone };
+        const nextPay = { promptpayId, receiverName, truemoneyPhone, slipVerifyMode };
         await setDoc(doc(db, "site", "payment"), nextPay, { merge: true });
         state.paymentConfig = nextPay;
         state.adminModal = null;
@@ -3616,6 +3764,8 @@
       if (unsubDiscord) unsubDiscord();
       if (unsubUserDoc) unsubUserDoc();
       if (unsubTopups) unsubTopups();
+      if (unsubMyPending) unsubMyPending();
+      if (unsubAdminPending) unsubAdminPending();
 
       unsubUserDoc = onSnapshot(doc(db, "users", uid), (snap) => {
         state.balance = snap.exists() ? (Number(snap.data().balance) || 0) : 0;
@@ -3649,6 +3799,26 @@
         state.discordProfile = snap.exists() ? snap.data() : null;
         render();
       });
+
+      const myPendingQ = query(collection(db, "pending_slips"), where("uid", "==", uid));
+      unsubMyPending = onSnapshot(myPendingQ, (snap) => {
+        state.myPendingSlips = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        if (getRoute().name === "topup") render();
+      }, () => { });
+
+      if (state.isPasswordAdmin) {
+        const adminPendingQ = query(collection(db, "pending_slips"), where("status", "==", "pending"));
+        unsubAdminPending = onSnapshot(adminPendingQ, (snap) => {
+          state.pendingSlips = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+          if (getRoute().name === "admin") render();
+        }, () => { });
+      } else {
+        state.pendingSlips = [];
+      }
     }
 
     function attachDetailEntriesListener(gid) {
@@ -3753,7 +3923,8 @@
           state.paymentConfig = {
             promptpayId: d.promptpayId || "",
             receiverName: d.receiverName || "",
-            truemoneyPhone: d.truemoneyPhone || ""
+            truemoneyPhone: d.truemoneyPhone || "",
+            slipVerifyMode: d.slipVerifyMode || "manual"
           };
           if (getRoute().name === "topup") render();
         }

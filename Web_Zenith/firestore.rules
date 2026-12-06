@@ -113,6 +113,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /pending_slips/{ref} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
     match /used_vouchers/{code} {
       allow read: if isAdmin();
       allow write: if false;
