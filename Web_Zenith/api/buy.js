@@ -1,0 +1,248 @@
+import { getAdmin, verifyUser, checkRateLimit, resolveVipTier } from "./_firebase.js";
+
+function maskName(name) {
+  const s = String(name || "User").trim();
+  if (s.length <= 2) return s[0] + "*";
+  return s.slice(0, 2) + "***" + (s.length > 5 ? s.slice(-1) : "");
+}
+
+function todayKey() {
+  const d = new Date(Date.now() + 7 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
+function pruneDailyMap(mapObj) {
+  const entries = Object.entries(mapObj || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  return Object.fromEntries(entries.slice(-35));
+}
+
+async function sendSalesWebhook(db, info) {
+  try {
+    const cfgSnap = await db.collection("admin").doc("config").get();
+    const cfg = cfgSnap.exists ? cfgSnap.data() : {};
+    const url = String(cfg.salesWebhookUrl || cfg.webhookUrl || "").trim();
+    if (!url) return;
+
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        embeds: [{
+          title: "สั่งซื้อสินค้าสำเร็จ (Zenith Hub)",
+          color: 11032055,
+          fields: [
+            { name: "สินค้า", value: `${info.title} (x${info.qty})`, inline: true },
+            { name: "ยอดชำระ", value: `฿${info.price.toFixed(2)}`, inline: true },
+            { name: "ผู้ซื้อ", value: `@${maskName(info.buyer)}${info.vipName && info.vipName !== "Member" ? ` [${info.vipName}]` : ""}`, inline: true }
+          ],
+          footer: { text: "จัดส่งคีย์อัตโนมัติ 24 ชม. • zenith168.vercel.app" },
+          timestamp: new Date().toISOString()
+        }]
+      })
+    });
+  } catch {
+    // ไม่ให้ webhook error กระทบคำสั่งซื้อ
+  }
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  try {
+    const decoded = await verifyUser(req);
+    const uid = decoded.uid;
+    const pid = String(req.body?.pid || "").trim();
+    const qty = Math.max(1, Math.min(20, Math.floor(Number(req.body?.qty) || 1)));
+    const couponCode = String(req.body?.couponCode || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+
+    if (!pid) {
+      return res.status(400).json({ error: "ไม่พบรหัสสินค้า" });
+    }
+
+    const { db, FieldValue } = getAdmin();
+    await checkRateLimit(db, `buy:${uid}`, 12, 60_000);
+
+    const productRef = db.collection("products").doc(pid);
+    const userRef = db.collection("users").doc(uid);
+    const statsRef = db.collection("site").doc("stats");
+    const settingsRef = db.collection("site").doc("settings");
+
+    const result = await db.runTransaction(async (tx) => {
+      const reads = [tx.get(productRef), tx.get(userRef), tx.get(statsRef), tx.get(settingsRef)];
+      let couponRef = null;
+      let couponClaimRef = null;
+      if (couponCode) {
+        couponRef = db.collection("coupons").doc(couponCode);
+        couponClaimRef = couponRef.collection("usedBy").doc(uid);
+        reads.push(tx.get(couponRef), tx.get(couponClaimRef));
+      }
+
+      const snaps = await Promise.all(reads);
+      const pSnap = snaps[0];
+      const uSnap = snaps[1];
+      const sSnap = snaps[2];
+      const stSnap = snaps[3];
+      const cSnap = couponCode ? snaps[4] : null;
+      const cClaimSnap = couponCode ? snaps[5] : null;
+
+      if (!pSnap.exists) throw new Error("ไม่พบสินค้านี้");
+      const uData = uSnap.exists ? uSnap.data() : {};
+      if (uData.banned) throw new Error("บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อแอดมิน");
+
+      const pData = pSnap.data();
+      if (!pData.open) throw new Error("สินค้านี้ปิดการขายชั่วคราว");
+
+      const next = Number(pData.next) || 0;
+      const total = Number(pData.total) || 0;
+      const left = Math.max(0, total - next);
+      if (left <= 0) throw new Error("สินค้านี้หมดสต็อกแล้ว");
+      if (qty > left) throw new Error(`สินค้าเหลือเพียง ${left} ชิ้น`);
+
+      const unitPrice = Math.round((Number(pData.price) || 0) * 100) / 100;
+      const subtotal = Math.round((unitPrice * qty) * 100) / 100;
+
+      const stData = stSnap.exists ? stSnap.data() : {};
+      const vipTier = resolveVipTier(uData.totalTopup || 0, stData.vipTiers);
+      const vipDiscount = vipTier.discountPercent > 0
+        ? Math.round((subtotal * vipTier.discountPercent / 100) * 100) / 100
+        : 0;
+
+      let couponDiscount = 0;
+      if (couponCode) {
+        if (!cSnap || !cSnap.exists) throw new Error("ไม่พบโค้ดส่วนลดนี้");
+        const cData = cSnap.data();
+        if (!cData.open) throw new Error("โค้ดส่วนลดนี้ถูกปิดใช้งานแล้ว");
+        if (cData.expiresAtMs && Date.now() > Number(cData.expiresAtMs)) {
+          throw new Error("โค้ดส่วนลดนี้หมดอายุแล้ว");
+        }
+        const maxUses = Number(cData.maxUses) || 0;
+        const used = Number(cData.used) || 0;
+        if (maxUses > 0 && used >= maxUses) {
+          throw new Error("โค้ดส่วนลดนี้ถูกใช้ครบสิทธิ์แล้ว");
+        }
+        if (cClaimSnap && cClaimSnap.exists) {
+          throw new Error("คุณใช้โค้ดส่วนลดนี้ไปแล้ว");
+        }
+        const minSpend = Number(cData.minSpend) || 0;
+        if (subtotal < minSpend) {
+          throw new Error(`โค้ดนี้ใช้ได้เมื่อซื้อขั้นต่ำ ฿${minSpend.toFixed(2)}`);
+        }
+        const cVal = Number(cData.value) || 0;
+        const afterVip = Math.max(0, subtotal - vipDiscount);
+        if (cData.type === "percent") {
+          couponDiscount = Math.round((afterVip * Math.min(100, Math.max(0, cVal)) / 100) * 100) / 100;
+        } else {
+          couponDiscount = Math.round(Math.max(0, cVal) * 100) / 100;
+        }
+      }
+
+      const discount = Math.min(subtotal, Math.round((vipDiscount + couponDiscount) * 100) / 100);
+      const totalPrice = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+      const balance = Number(uData.balance) || 0;
+
+      if (balance < totalPrice) {
+        throw new Error(`ยอดเงินไม่เพียงพอ (ขาดอีก ${(totalPrice - balance).toFixed(2)} บาท)`);
+      }
+
+      const keyRefs = Array.from({ length: qty }, (_, idx) => productRef.collection("keys").doc(String(next + idx)));
+      const keySnaps = await Promise.all(keyRefs.map((ref) => tx.get(ref)));
+      if (keySnaps.some((s) => !s.exists)) {
+        throw new Error("ไม่พบคีย์ในสต็อก กรุณาติดต่อแอดมิน");
+      }
+
+      const deliveredKey = keySnaps.map((s) => String(s.data().v || "").trim()).filter(Boolean).join("\n");
+      const newBalance = Math.round((balance - totalPrice) * 100) / 100;
+      const buyerName = decoded.username || uData.username || "Member";
+
+      tx.update(productRef, { next: next + qty });
+      tx.set(userRef, {
+        balance: newBalance,
+        totalSpent: Math.round(((Number(uData.totalSpent) || 0) + totalPrice) * 100) / 100,
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      if (couponRef && cSnap) {
+        tx.update(couponRef, { used: (Number(cSnap.data().used) || 0) + 1 });
+        tx.set(couponClaimRef, { uid, at: FieldValue.serverTimestamp() });
+      }
+
+      const inboxRef = userRef.collection("inbox").doc();
+      tx.set(inboxRef, {
+        type: "purchase",
+        pid,
+        qty,
+        title: pData.title || "Product Key",
+        price: totalPrice,
+        discount,
+        vipDiscount,
+        couponCode: couponCode || "",
+        guide: pData.guide || "",
+        key: deliveredKey,
+        reportStatus: "none",
+        at: FieldValue.serverTimestamp()
+      });
+
+      const orderRef = db.collection("orders").doc();
+      tx.set(orderRef, {
+        uid,
+        buyer: buyerName,
+        pid,
+        qty,
+        title: pData.title || "Product Key",
+        price: totalPrice,
+        discount,
+        couponCode: couponCode || "",
+        day: todayKey(),
+        createdAtMs: Date.now(),
+        at: FieldValue.serverTimestamp()
+      });
+
+      const prevStats = sSnap.exists ? sSnap.data() : {};
+      const prevRecent = Array.isArray(prevStats.recentOrders) ? prevStats.recentOrders : [];
+      const day = todayKey();
+      const dailyRev = pruneDailyMap({
+        ...(prevStats.dailyRevenue || {}),
+        [day]: Math.round(((Number(prevStats.dailyRevenue?.[day]) || 0) + totalPrice) * 100) / 100
+      });
+
+      const nextRecent = [
+        {
+          title: pData.title || "Product Key",
+          qty,
+          price: totalPrice,
+          buyer: maskName(buyerName),
+          atMs: Date.now()
+        },
+        ...prevRecent
+      ].slice(0, 8);
+
+      tx.set(statsRef, {
+        totalOrders: (Number(prevStats.totalOrders) || 0) + qty,
+        totalRevenue: Math.round(((Number(prevStats.totalRevenue) || 0) + totalPrice) * 100) / 100,
+        dailyRevenue: dailyRev,
+        recentOrders: nextRecent,
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      return {
+        key: deliveredKey,
+        qty,
+        newBalance,
+        price: totalPrice,
+        discount,
+        vipName: vipTier.name,
+        title: pData.title || "Product Key",
+        guide: pData.guide || "",
+        buyer: buyerName
+      };
+    });
+
+    await sendSalesWebhook(db, result);
+
+    return res.status(200).json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(err.status || 400).json({ error: err.message || "สั่งซื้อไม่สำเร็จ" });
+  }
+}
