@@ -6655,9 +6655,18 @@
       if (unsubAdminPending) unsubAdminPending();
       if (unsubAdminReports) unsubAdminReports();
 
+      let userDocInit = false;
+      let prevBalance = Number(state.balance) || 0;
       unsubUserDoc = onSnapshot(doc(db, "users", uid), (snap) => {
         const d = snap.exists() ? snap.data() : {};
-        state.balance = Number(d.balance) || 0;
+        const nextBal = Number(d.balance) || 0;
+        if (userDocInit && nextBal > prevBalance && !state.busyTopup && !state.busyRedeem && !state.busySpin) {
+          const diff = Math.round((nextBal - prevBalance) * 100) / 100;
+          if (diff > 0) showToast(`ยอดเงินเข้า +฿${diff.toFixed(2)} (คงเหลือ ฿${nextBal.toFixed(2)})`, "success");
+        }
+        userDocInit = true;
+        prevBalance = nextBal;
+        state.balance = nextBal;
         state.totalTopup = Number(d.totalTopup) || 0;
         renderNavAuth();
         const r = getRoute().name;
@@ -6670,9 +6679,25 @@
         if (getRoute().name === "topup" || getRoute().name === "inbox") render();
       });
 
+      let inboxInit = false;
+      const prevReportStates = new Map();
       const inboxQ = query(collection(db, "users", uid, "inbox"), orderBy("at", "desc"));
       unsubInbox = onSnapshot(inboxQ, (snap) => {
-        state.inbox = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const nextInbox = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (inboxInit) {
+          nextInbox.forEach((it) => {
+            const oldSt = prevReportStates.get(it.id);
+            if (oldSt === "pending" && it.reportStatus === "resolved") {
+              showToast(`คำร้อง "${it.title || "สินค้า"}" ได้รับคีย์ทดแทนใน Inbox แล้ว!`, "success");
+            } else if (oldSt === "pending" && it.reportStatus === "rejected") {
+              showToast(`คำร้อง "${it.title || "สินค้า"}" ถูกปฏิเสธ`, "error");
+            }
+          });
+        }
+        inboxInit = true;
+        prevReportStates.clear();
+        nextInbox.forEach((it) => prevReportStates.set(it.id, it.reportStatus || "none"));
+        state.inbox = nextInbox;
         if (getRoute().name === "inbox") render();
       });
 
@@ -6690,11 +6715,28 @@
         render();
       });
 
+      let myPendingInit = false;
+      const prevSlipStates = new Map();
       const myPendingQ = query(collection(db, "pending_slips"), where("uid", "==", uid));
       unsubMyPending = onSnapshot(myPendingQ, (snap) => {
-        state.myPendingSlips = snap.docs
+        const nextSlips = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        if (myPendingInit) {
+          nextSlips.forEach((s) => {
+            const oldSt = prevSlipStates.get(s.id);
+            if (oldSt === "pending" && s.status === "approved") {
+              showToast(`สลิป ฿${(Number(s.amount) || 0).toFixed(2)} ได้รับการอนุมัติแล้ว!`, "success");
+              launchConfetti();
+            } else if (oldSt === "pending" && s.status === "rejected") {
+              showToast(`สลิป ฿${(Number(s.amount) || 0).toFixed(2)} ถูกปฏิเสธ${s.reason ? ` (${s.reason})` : ""}`, "error");
+            }
+          });
+        }
+        myPendingInit = true;
+        prevSlipStates.clear();
+        nextSlips.forEach((s) => prevSlipStates.set(s.id, s.status || "pending"));
+        state.myPendingSlips = nextSlips;
         if (getRoute().name === "topup" || getRoute().name === "inbox") render();
       }, () => { });
 
