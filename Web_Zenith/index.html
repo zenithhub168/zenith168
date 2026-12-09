@@ -4540,10 +4540,10 @@
                 </a>
               </div>
               <a href="#inbox" class="nav-menu-item">
-                <span>Inbox / ประวัติการซื้อคีย์</span>
+                <span>ประวัติการซื้อสินค้า</span>
                 ${state.inbox.length > 0 ? `<span class="pill" style="padding:1px 7px; font-size:0.72rem;">${state.inbox.length}</span>` : ""}
               </a>
-              <a href="#topup" class="nav-menu-item">เติมเงินเข้ากระเป๋า</a>
+              <a href="#topup" class="nav-menu-item">เติมเงิน</a>
               ${themeSegHtml}
               <button type="button" id="navSignOutBtn" class="nav-menu-item danger">ออกจากระบบ</button>
             </div>
@@ -5263,7 +5263,6 @@
         });
         const closeInboxModal = () => { state.inboxViewItem = null; state.inboxReportItem = null; state.inboxReviewItem = null; render(); };
         document.getElementById("closeInboxModalBtn")?.addEventListener("click", closeInboxModal);
-        document.getElementById("inboxModalBackdrop")?.addEventListener("click", (e) => { if (e.target.id === "inboxModalBackdrop") closeInboxModal(); });
         document.getElementById("inboxReportForm")?.addEventListener("submit", handleSubmitReport);
         document.getElementById("inboxReviewForm")?.addEventListener("submit", handleSubmitReview);
       }
@@ -5474,9 +5473,6 @@
         });
         document.getElementById("popupForm")?.addEventListener("submit", handleSavePopup);
         document.getElementById("closeAdminModalBtn")?.addEventListener("click", closeAdminModal);
-        document.getElementById("adminModalBackdrop")?.addEventListener("click", (e) => {
-          if (e.target.id === "adminModalBackdrop") closeAdminModal();
-        });
         document.getElementById("paymentForm")?.addEventListener("submit", handleSavePayment);
         document.getElementById("createProductForm")?.addEventListener("submit", handleCreateProduct);
         document.getElementById("editProductForm")?.addEventListener("submit", handleEditProduct);
