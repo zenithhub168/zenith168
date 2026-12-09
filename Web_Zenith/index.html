@@ -6695,7 +6695,7 @@
         state.myPendingSlips = snap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-        if (getRoute().name === "topup") render();
+        if (getRoute().name === "topup" || getRoute().name === "inbox") render();
       }, () => { });
 
       if (state.isPasswordAdmin) {
@@ -6839,7 +6839,7 @@
             truemoneyPhone: d.truemoneyPhone || "",
             slipVerifyMode: d.slipVerifyMode || "xepht"
           };
-          if (getRoute().name === "topup") render();
+          if (getRoute().name === "topup" || getRoute().name === "inbox") render();
         }
       });
 
