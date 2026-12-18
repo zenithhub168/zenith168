@@ -3832,16 +3832,29 @@
                 ${vi.replacementKey ? `<div class="pill open" style="margin-bottom:10px;">คีย์ทดแทนจากการเคลม</div>` : ""}
                 ${vi.adminNote ? `<div class="muted" style="margin-bottom:10px;">หมายเหตุแอดมิน: ${esc(vi.adminNote)}</div>` : ""}
                 <div class="field">
-                  <label>รหัส / คีย์สินค้า</label>
-                  <textarea class="textarea" style="min-height:110px; font-family:monospace;" readonly>${esc(displayKey)}</textarea>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <label>รหัส / คีย์สินค้า</label>
+                    <button type="button" class="btn btn-sm" style="width:auto; padding:4px 10px; font-size:0.78rem;" data-copy="${esc(displayKey)}">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                      <span>คัดลอก</span>
+                    </button>
+                  </div>
+                  <textarea class="textarea" style="min-height:76px; font-family:monospace;" readonly>${esc(displayKey)}</textarea>
                 </div>
                 ${vi.guide ? `
                   <div class="field" style="margin-top:12px;">
-                    <label>คู่มือ / วิธีใช้งาน</label>
-                    <textarea class="textarea" style="min-height:90px;" readonly>${esc(vi.guide)}</textarea>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                      <label>คู่มือ / วิธีใช้งาน</label>
+                      <button type="button" class="btn btn-sm" style="width:auto; padding:4px 10px; font-size:0.78rem;" data-copy="${esc(vi.guide)}">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        <span>คัดลอก</span>
+                      </button>
+                    </div>
+                    <textarea class="textarea" style="min-height:96px;" readonly>${esc(vi.guide)}</textarea>
                   </div>
                 ` : ""}
                 <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
+                  ${vi.guide ? `<button type="button" class="btn btn-sm" style="width:auto; padding:8px 14px;" data-copy="${esc(vi.guide)}">คัดลอกคู่มือ</button>` : ""}
                   <button type="button" class="btn btn-primary btn-sm" style="width:auto; padding:8px 16px;" data-copy="${esc(displayKey)}">คัดลอกคีย์</button>
                 </div>
               </div>
