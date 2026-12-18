@@ -4664,6 +4664,7 @@
         `;
       } else if (state.adminModal === "createProduct") {
         const scriptOpts = (state.zenithScripts || []).map((s) => `<option value="${esc(s.script_id)}">${esc(s.name || s.script_id)}</option>`).join("");
+        const scriptChips = (state.zenithScripts || []).map((s) => `<button type="button" class="btn btn-sm" style="width:auto; padding:4px 10px; font-size:0.78rem;" data-pick-script="${esc(s.script_id)}">${esc(s.name || s.script_id)} (${esc(s.script_id)})</button>`).join("");
         modalHtml = `
           <div class="modal-backdrop" id="adminModalBackdrop">
             <div class="modal-card">
@@ -4686,9 +4687,13 @@
                 </div>
                 <div id="pApiFields" style="display:none; flex-direction:column; gap:10px; padding:12px; border-radius:12px; border:1px solid var(--border); background:rgba(147,51,234,0.06);">
                   <div class="field">
-                    <label for="pZenithScriptId">Script ID (จาก zenith-auth)</label>
-                    <input id="pZenithScriptId" list="zenithScriptsList" class="input" placeholder="เช่น kaitun หรือ autofish" />
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                      <label for="pZenithScriptId">Script ID (จาก zenith-auth)</label>
+                      <button type="button" id="modalFetchScriptsBtn" class="btn btn-sm" style="width:auto; padding:3px 10px; font-size:0.75rem;">ดึงรายชื่อสคริปต์</button>
+                    </div>
+                    <input id="pZenithScriptId" list="zenithScriptsList" class="input" placeholder="กดเลือกด้านล่างหรือพิมพ์ script_id ให้ตรงเป๊ะ" />
                     <datalist id="zenithScriptsList">${scriptOpts}</datalist>
+                    ${scriptChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
                   </div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                     <div class="field">
@@ -4715,6 +4720,7 @@
           const chipsText = Array.isArray(ep.chips) ? ep.chips.join(", ") : "";
           const epMode = ep.keyMode === "zenith_api" ? "zenith_api" : "manual";
           const scriptOpts = (state.zenithScripts || []).map((s) => `<option value="${esc(s.script_id)}">${esc(s.name || s.script_id)}</option>`).join("");
+          const scriptChips = (state.zenithScripts || []).map((s) => `<button type="button" class="btn btn-sm" style="width:auto; padding:4px 10px; font-size:0.78rem;" data-pick-script="${esc(s.script_id)}">${esc(s.name || s.script_id)} (${esc(s.script_id)})</button>`).join("");
           modalHtml = `
             <div class="modal-backdrop" id="adminModalBackdrop">
               <div class="modal-card">
@@ -4737,9 +4743,13 @@
                   </div>
                   <div id="epApiFields" style="display:${epMode === "zenith_api" ? "flex" : "none"}; flex-direction:column; gap:10px; padding:12px; border-radius:12px; border:1px solid var(--border); background:rgba(147,51,234,0.06);">
                     <div class="field">
-                      <label for="epZenithScriptId">Script ID (จาก zenith-auth)</label>
-                      <input id="epZenithScriptId" list="zenithScriptsListEdit" class="input" value="${esc(ep.zenithScriptId || "")}" placeholder="เช่น kaitun หรือ autofish" />
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <label for="epZenithScriptId">Script ID (จาก zenith-auth)</label>
+                        <button type="button" id="modalFetchScriptsBtn" class="btn btn-sm" style="width:auto; padding:3px 10px; font-size:0.75rem;">ดึงรายชื่อสคริปต์</button>
+                      </div>
+                      <input id="epZenithScriptId" list="zenithScriptsListEdit" class="input" value="${esc(ep.zenithScriptId || "")}" placeholder="กดเลือกด้านล่างหรือพิมพ์ script_id ให้ตรงเป๊ะ" />
                       <datalist id="zenithScriptsListEdit">${scriptOpts}</datalist>
+                      ${scriptChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                       <div class="field">
@@ -5837,6 +5847,14 @@
           if (manBox) manBox.style.display = isApi ? "none" : "flex";
         });
         document.getElementById("testZenithApiBtn")?.addEventListener("click", handleTestZenithApi);
+        document.getElementById("modalFetchScriptsBtn")?.addEventListener("click", handleTestZenithApi);
+        document.querySelectorAll("[data-pick-script]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sid = btn.getAttribute("data-pick-script") || "";
+            const inp = document.getElementById("pZenithScriptId") || document.getElementById("epZenithScriptId");
+            if (inp) inp.value = sid;
+          });
+        });
         document.querySelectorAll("[data-pviewkeys]").forEach((btn) => {
           btn.addEventListener("click", () => handleViewProductKeys(btn.getAttribute("data-pviewkeys")));
         });
@@ -7200,6 +7218,14 @@
           state.bankWebhookSecret = s.data().bankWebhookSecret || "";
           state.zenithKeyApiUrl = s.data().zenithKeyApiUrl || "";
           state.zenithKeyApiKey = s.data().zenithKeyApiKey || "";
+          if (state.zenithKeyApiUrl && state.zenithKeyApiKey && state.zenithScripts.length === 0) {
+            callApi("/api/admin-topups", { action: "fetchZenithScripts" }).then((res) => {
+              if (Array.isArray(res?.scripts)) {
+                state.zenithScripts = res.scripts;
+                if (getRoute().name === "admin") render();
+              }
+            }).catch(() => { });
+          }
           if (getRoute().name === "admin") render();
         }
       }).catch(() => { });
