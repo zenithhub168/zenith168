@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
+      color-scheme: dark;
       --bg-top: #050509;
       --bg-mid: #07060e;
       --bg-bot: #050509;
@@ -36,6 +37,7 @@
     }
 
     html[data-theme="light"] {
+      color-scheme: light;
       --bg-top: #f8f7fc;
       --bg-mid: #f4f3fa;
       --bg-bot: #f8f7fc;
@@ -400,6 +402,19 @@
       color: var(--text);
       background: transparent;
       -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    select.input option {
+      background: var(--surface-solid);
+      color: var(--text);
     }
 
     a {
@@ -2235,6 +2250,8 @@
       border-radius: 16px;
       padding: 22px 16px;
       text-align: center;
+      color: var(--text);
+      font-family: inherit;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -4756,7 +4773,7 @@
             <button type="button" id="navAvatarBtn" class="nav-avatar-btn" title="Admin">A</button>
             <div class="nav-avatar-menu" id="navAvatarMenu">
               <div class="nav-avatar-head">
-                <div style="font-weight:700; font-size:0.88rem; color:#fff;">Admin</div>
+                <div style="font-weight:700; font-size:0.88rem;">Admin</div>
                 <div class="muted" style="font-size:0.75rem;">zenithhub42@gmail.com</div>
               </div>
               <a href="#admin" class="nav-menu-item">ตั้งค่า</a>
