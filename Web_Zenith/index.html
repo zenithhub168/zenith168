@@ -4218,7 +4218,7 @@
 
           ${lowStock.length > 0 ? `
             <div class="admin-panel-card" style="border-color:rgba(245,158,11,0.4);">
-              <h2 style="margin:0 0 10px; font-size:1rem; color:#fde68a;">สินค้าใกล้หมดสต็อก (${lowStock.length})</h2>
+              <h2 style="margin:0 0 10px; font-size:1rem; color:#d97706;">สินค้าใกล้หมดสต็อก (${lowStock.length})</h2>
               <div class="stack">
                 ${lowStock.map((p) => {
           const left = Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0));
@@ -4232,6 +4232,29 @@
               </div>
             </div>
           ` : ""}
+
+          <div class="admin-panel-card">
+            <div class="admin-head-bar">
+              <div>
+                <h2 style="margin:0; font-size:1.05rem;">จัดการประวัติ & สถิติร้าน</h2>
+                <div class="muted" style="font-size:0.8rem;">ลบรายการสั่งซื้อหน้าแรก หรือรีเซ็ตยอดขายสะสมจากช่วงทดสอบ</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="clearRecentOrdersBtn" class="btn btn-sm" style="width:auto;" ${(state.siteStats.recentOrders || []).length === 0 ? "disabled" : ""}>ล้างรายการล่าสุดทั้งหมด</button>
+                <button type="button" id="resetSiteStatsBtn" class="btn btn-sm btn-danger" style="width:auto;">รีเซ็ตสถิติ Dashboard เป็น 0</button>
+              </div>
+            </div>
+            <div class="stack">
+              ${(state.siteStats.recentOrders || []).length === 0
+                ? `<div class="muted">ไม่มีรายการสั่งซื้อล่าสุดหน้าแรก</div>`
+                : (state.siteStats.recentOrders || []).map((o, idx) => `
+                  <div class="admin-row">
+                    <span><strong>@${esc(o.buyer)}</strong> • ${esc(o.title)} (x${Number(o.qty) || 1}) • ฿${(Number(o.price) || 0).toFixed(0)}</span>
+                    <button type="button" class="btn btn-sm btn-danger" style="width:auto;" data-del-recent="${idx}">ลบ</button>
+                  </div>
+                `).join("")}
+            </div>
+          </div>
         `;
       } else if (tab === "products") {
         const productListHtml = state.products.length === 0
@@ -5724,6 +5747,37 @@
             if (state.adminTab === "users") await loadAdminUsers();
             if (state.adminTab === "coupons") await loadAdminCouponsAndCodes();
             render();
+          });
+        });
+        document.getElementById("clearRecentOrdersBtn")?.addEventListener("click", async () => {
+          if (!confirm("ยืนยันล้างรายการสั่งซื้อล่าสุดหน้าแรกทั้งหมด?")) return;
+          try {
+            await setDoc(doc(db, "site", "stats"), { recentOrders: [], updatedAt: serverTimestamp() }, { merge: true });
+            showToast("ล้างรายการสั่งซื้อล่าสุดแล้ว");
+          } catch (err) { showToast(friendlyError(err), "error"); }
+        });
+        document.getElementById("resetSiteStatsBtn")?.addEventListener("click", async () => {
+          if (!confirm("ยืนยันรีเซ็ตยอดขายสะสม, ยอดเติมเงิน, ออเดอร์ทั้งหมด และรายการล่าสุดเป็น 0?")) return;
+          try {
+            await setDoc(doc(db, "site", "stats"), {
+              totalOrders: 0,
+              totalRevenue: 0,
+              totalTopupVolume: 0,
+              dailyRevenue: {},
+              recentOrders: [],
+              updatedAt: serverTimestamp()
+            });
+            showToast("รีเซ็ตสถิติ Dashboard ทั้งหมดเป็น 0 แล้ว");
+          } catch (err) { showToast(friendlyError(err), "error"); }
+        });
+        document.querySelectorAll("[data-del-recent]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.getAttribute("data-del-recent"));
+            const nextList = (state.siteStats.recentOrders || []).filter((_, i) => i !== idx);
+            try {
+              await setDoc(doc(db, "site", "stats"), { recentOrders: nextList, updatedAt: serverTimestamp() }, { merge: true });
+              showToast("ลบรายการแล้ว");
+            } catch (err) { showToast(friendlyError(err), "error"); }
           });
         });
         document.getElementById("openCreateBoxBtn")?.addEventListener("click", () => {
