@@ -3276,7 +3276,11 @@
         ? `<div class="marquee-bar"><span class="pill" style="padding:2px 8px;">NEWS</span><div class="marquee-track"><span>${esc(state.announcementText)}</span></div></div>`
         : "";
       const buildRexzyHomeTop = () => {
-        const totalStockProducts = state.products.reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0)), 0);
+        const totalStockProducts = state.products.reduce((s, p) => s + (p.keyMode === "zenith_api" ? 0 : Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0))), 0);
+        const activeApiCount = state.products.filter((p) => p.keyMode === "zenith_api" && p.open !== false).length;
+        const stockSummaryText = activeApiCount > 0
+          ? (totalStockProducts > 0 ? `${totalStockProducts.toLocaleString("th-TH")} + API` : "พร้อมส่ง (API)")
+          : `${totalStockProducts.toLocaleString("th-TH")} ชิ้น`;
         const totalClaimedKeys = state.giveaways.reduce((sum, g) => sum + (Number(g.next) || 0), 0);
         const recentFeedHtml = Array.isArray(state.siteStats.recentOrders) && state.siteStats.recentOrders.length > 0
           ? `
@@ -3411,7 +3415,7 @@
               </div>
               <div class="rexzy-stat-card">
                 <div class="rexzy-stat-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
-                <div><div class="muted" style="font-size:0.76rem;">จำนวนสต็อก</div><div style="font-weight:800; font-size:1.1rem;">${totalStockProducts.toLocaleString("th-TH")} ชิ้น</div></div>
+                <div><div class="muted" style="font-size:0.76rem;">จำนวนสต็อก</div><div style="font-weight:800; font-size:1.1rem;">${stockSummaryText}</div></div>
               </div>
               <div class="rexzy-stat-card">
                 <div class="rexzy-stat-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg></div>
@@ -4045,7 +4049,7 @@
       const spinResultHtml = state.lastSpinResult
         ? `
           <div class="claimed-box" style="max-width:560px; margin:0 auto 24px;">
-            <div style="font-size:0.95rem; font-weight:700; color:#e9d5ff;">ผลการสุ่มล่าสุด: ${esc(state.lastSpinResult.prizeLabel)}</div>
+            <div style="font-size:0.95rem; font-weight:700; color:#9333ea;">ผลการสุ่มล่าสุด: ${esc(state.lastSpinResult.prizeLabel)}</div>
             ${state.lastSpinResult.key ? `
               <div class="key-row" style="margin-top:8px;">
                 <span class="key-code">${esc(state.lastSpinResult.key)}</span>
@@ -4074,7 +4078,7 @@
               ${cover}
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
                 <span class="pill">MYSTERY BOX</span>
-                <span style="font-weight:800; font-size:1.12rem; color:#d8b4fe;">
+                <span style="font-weight:800; font-size:1.12rem; color:#9333ea;">
                   ฿${finalPrice.toFixed(2)}
                 </span>
               </div>
@@ -4145,7 +4149,7 @@
       const sidebarHtml = `
         <aside class="admin-sidebar">
           <div class="admin-brand-box">
-            <div style="font-weight:800; font-size:0.95rem; color:#e9d5ff;">ZENITH CONSOLE</div>
+            <div style="font-weight:800; font-size:0.95rem; color:#9333ea;">ZENITH CONSOLE</div>
             <div class="muted" style="font-size:0.75rem; word-break:break-all;">${esc(ADMIN_EMAIL)}</div>
           </div>
           ${navItems.map((it) => `
@@ -4155,7 +4159,7 @@
             </button>
           `).join("")}
           <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
-            <button type="button" id="adminLogoutBtn" class="admin-nav-btn" style="color:#fca5a5;">ออกจากระบบแอดมิน</button>
+            <button type="button" id="adminLogoutBtn" class="admin-nav-btn" style="color:#dc2626;">ออกจากระบบแอดมิน</button>
           </div>
         </aside>
       `;
@@ -4163,7 +4167,11 @@
       let mainHtml = "";
 
       if (tab === "dashboard") {
-        const totalStock = state.products.reduce((s, p) => s + Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0)), 0);
+        const totalStock = state.products.reduce((s, p) => s + (p.keyMode === "zenith_api" ? 0 : Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0))), 0);
+        const apiProdCount = state.products.filter((p) => p.keyMode === "zenith_api" && p.open !== false).length;
+        const dashStockText = apiProdCount > 0
+          ? (totalStock > 0 ? `${totalStock.toLocaleString("th-TH")} + API` : "พร้อมส่ง (API)")
+          : `${totalStock.toLocaleString("th-TH")} ชิ้น`;
         const lowStock = state.products.filter((p) => {
           if (p.keyMode === "zenith_api") return false;
           const left = Math.max(0, (Number(p.total) || 0) - (Number(p.next) || 0));
@@ -4180,7 +4188,7 @@
           <div class="admin-kpi-grid">
             <div class="admin-kpi">
               <div class="lbl">ยอดขายสะสม</div>
-              <div class="val" style="color:#86efac;">฿${(Number(state.siteStats.totalRevenue) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</div>
+              <div class="val" style="color:#16a34a;">฿${(Number(state.siteStats.totalRevenue) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</div>
             </div>
             <div class="admin-kpi">
               <div class="lbl">ยอดเติมเงินรวม</div>
@@ -4192,7 +4200,7 @@
             </div>
             <div class="admin-kpi">
               <div class="lbl">สต็อกพร้อมส่ง</div>
-              <div class="val">${totalStock.toLocaleString("th-TH")} ชิ้น</div>
+              <div class="val">${dashStockText}</div>
             </div>
           </div>
 
@@ -4320,13 +4328,13 @@
           : state.pendingSlips.map((s) => {
             const dt = s.createdAt?.toDate ? s.createdAt.toDate().toLocaleString("th-TH") : "เมื่อสักครู่";
             return `
-              <div class="admin-row" style="flex-direction:column; align-items:stretch; gap:10px; background:rgba(15,15,24,0.85);">
+              <div class="admin-row" style="flex-direction:column; align-items:stretch; gap:10px;">
                 <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                   <div>
-                    <div style="font-weight:700;">@${esc(s.username || s.uid)} • <span style="color:#c084fc;">${esc(s.bankName || "PromptPay")}</span></div>
+                    <div style="font-weight:700;">@${esc(s.username || s.uid)} • <span style="color:#9333ea;">${esc(s.bankName || "PromptPay")}</span></div>
                     <div class="muted">${esc(dt)} • Ref: <code>${esc(s.transRef)}</code></div>
                   </div>
-                  <div style="font-weight:800; color:#fde68a;">฿${(Number(s.amount) || 0).toFixed(2)}</div>
+                  <div style="font-weight:800; color:#d97706;">฿${(Number(s.amount) || 0).toFixed(2)}</div>
                 </div>
                 ${s.slipPreview ? `<img src="${esc(s.slipPreview)}" alt="Slip" style="max-height:240px; border-radius:8px; object-fit:contain; background:#050509;" />` : ""}
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -4341,12 +4349,12 @@
         const repHtml = state.adminReports.length === 0
           ? `<div class="muted" style="padding:12px 0;">ไม่มีคำร้องแจ้งปัญหาค้างอยู่</div>`
           : state.adminReports.map((r) => `
-            <div class="admin-row" style="flex-direction:column; align-items:stretch; gap:8px; background:rgba(15,15,24,0.85);">
+            <div class="admin-row" style="flex-direction:column; align-items:stretch; gap:8px;">
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                 <strong>@${esc(r.username || r.uid)} • ${esc(r.title)}</strong>
                 <span class="muted">คีย์เดิม: <code>${esc(r.key)}</code></span>
               </div>
-              <div class="muted">ปัญหา: <span style="color:#fde68a;">${esc(r.reason)}</span></div>
+              <div class="muted">ปัญหา: <span style="color:#d97706;">${esc(r.reason)}</span></div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input class="input" placeholder="วางคีย์ใหม่ทดแทน..." data-rep-key="${esc(r.id)}" style="flex:1; min-width:180px; padding:8px 10px;" />
                 <button type="button" class="btn btn-primary btn-sm" style="width:auto;" data-rep-resolve="${esc(r.id)}">ส่งคีย์เคลม</button>
@@ -4716,7 +4724,7 @@
                     </div>
                     <input id="pZenithScriptId" list="zenithScriptsList" class="input" placeholder="กดเลือกด้านล่างหรือพิมพ์ script_id ให้ตรงเป๊ะ" />
                     <datalist id="zenithScriptsList">${scriptOpts}</datalist>
-                    ${scriptChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
+                    ${scriptChips ? `<div class="script-chips-box" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="script-chips-box muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
                   </div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                     <div class="field">
@@ -4772,7 +4780,7 @@
                       </div>
                       <input id="epZenithScriptId" list="zenithScriptsListEdit" class="input" value="${esc(ep.zenithScriptId || "")}" placeholder="กดเลือกด้านล่างหรือพิมพ์ script_id ให้ตรงเป๊ะ" />
                       <datalist id="zenithScriptsListEdit">${scriptOpts}</datalist>
-                      ${scriptChips ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
+                      ${scriptChips ? `<div class="script-chips-box" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${scriptChips}</div>` : `<div class="script-chips-box muted" style="font-size:0.76rem; margin-top:4px;">กดปุ่ม "ดึงรายชื่อสคริปต์" เพื่อคลิกเลือก ID ที่ถูกต้องได้ทันที</div>`}
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                       <div class="field">
@@ -5245,7 +5253,7 @@
                 <div style="font-weight:600;">${label}</div>
                 <div class="muted">${esc(dt)}</div>
               </div>
-              <div style="font-weight:800; color:#86efac;">+฿${(Number(t.amount) || 0).toFixed(2)}</div>
+              <div style="font-weight:800; color:#16a34a;">+฿${(Number(t.amount) || 0).toFixed(2)}</div>
             </div>
           `;
         }).join("");
@@ -6693,7 +6701,25 @@
         const res = await callApi("/api/admin-topups", { action: "fetchZenithScripts" });
         state.zenithScripts = Array.isArray(res.scripts) ? res.scripts : [];
         showToast(`เชื่อมต่อสำเร็จ! พบ ${state.zenithScripts.length} สคริปต์`);
-        render();
+        if (state.adminModal === "createProduct" || state.adminModal === "editProduct") {
+          const optsHtml = state.zenithScripts.map((s) => `<option value="${esc(s.script_id)}">${esc(s.name || s.script_id)}</option>`).join("");
+          const dl = document.getElementById("zenithScriptsList") || document.getElementById("zenithScriptsListEdit");
+          if (dl) dl.innerHTML = optsHtml;
+          const chipsBox = document.querySelector(".script-chips-box");
+          if (chipsBox) {
+            chipsBox.className = "script-chips-box";
+            chipsBox.style.cssText = "display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;";
+            chipsBox.innerHTML = state.zenithScripts.map((s) => `<button type="button" class="btn btn-sm" style="width:auto; padding:4px 10px; font-size:0.78rem;" data-pick-script="${esc(s.script_id)}">${esc(s.name || s.script_id)} (${esc(s.script_id)})</button>`).join("");
+            chipsBox.querySelectorAll("[data-pick-script]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const inp = document.getElementById("pZenithScriptId") || document.getElementById("epZenithScriptId");
+                if (inp) inp.value = btn.getAttribute("data-pick-script") || "";
+              });
+            });
+          }
+        } else {
+          render();
+        }
       } catch (err) {
         showToast(err.message || "เชื่อมต่อ Zenith Key API ไม่สำเร็จ", "error");
       }
