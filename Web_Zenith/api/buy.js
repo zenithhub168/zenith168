@@ -23,6 +23,9 @@ async function sendSalesWebhook(db, info) {
     const url = String(cfg.salesWebhookUrl || cfg.webhookUrl || "").trim();
     if (!url) return;
 
+    const discordVal = info.discordId ? `<@${info.discordId}> (\`${info.discordId}\`)` : "-";
+    const keyVal = info.key ? `\`\`\`\n${String(info.key).slice(0, 1000)}\n\`\`\`` : "-";
+
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -33,7 +36,9 @@ async function sendSalesWebhook(db, info) {
           fields: [
             { name: "สินค้า", value: `${info.title} (x${info.qty})`, inline: true },
             { name: "ยอดชำระ", value: `฿${info.price.toFixed(2)}`, inline: true },
-            { name: "ผู้ซื้อ", value: `@${maskName(info.buyer)}`, inline: true }
+            { name: "ผู้ซื้อ", value: `@${info.buyer}`, inline: true },
+            { name: "Discord ID", value: discordVal, inline: false },
+            { name: "คีย์ที่ได้รับ", value: keyVal, inline: false }
           ],
           footer: { text: "จัดส่งคีย์อัตโนมัติ 24 ชม. • zenith168.vercel.app" },
           timestamp: new Date().toISOString()
@@ -251,7 +256,8 @@ export default async function handler(req, res) {
         discount,
         title: pData.title || "Product Key",
         guide: pData.guide || "",
-        buyer: buyerName
+        buyer: buyerName,
+        discordId: String(uData.discordId || decoded.discordId || "").trim() || null
       };
     });
 
@@ -359,7 +365,8 @@ export default async function handler(req, res) {
         discount: result.discount,
         title: result.title,
         guide: result.guide,
-        buyer: result.buyer
+        buyer: result.buyer,
+        discordId: result.discordId
       };
     }
 
