@@ -50,6 +50,35 @@ async function sendSalesWebhook(db, info) {
   }
 }
 
+async function sendLowStockWebhook(db, title, left) {
+  try {
+    const cfgSnap = await db.collection("admin").doc("config").get();
+    const cfg = cfgSnap.exists ? cfgSnap.data() : {};
+    const url = String(cfg.webhookUrl || cfg.salesWebhookUrl || "").trim();
+    if (!url) return;
+
+    const isOut = left <= 0;
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        embeds: [{
+          title: isOut ? "แจ้งเตือนสต็อกหมด! (Zenith Hub)" : "แจ้งเตือนสต็อกใกล้หมด (Zenith Hub)",
+          color: isOut ? 15158332 : 16098851,
+          fields: [
+            { name: "สินค้า", value: String(title || "Product"), inline: true },
+            { name: "คงเหลือ", value: `${Math.max(0, left)} ชิ้น`, inline: true }
+          ],
+          footer: { text: "กรุณาเติมคีย์เพิ่มในหน้า Admin • zenith168.vercel.app" },
+          timestamp: new Date().toISOString()
+        }]
+      })
+    });
+  } catch {
+    // ไม่ให้ webhook error กระทบคำสั่งซื้อ
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -207,9 +236,11 @@ export default async function handler(req, res) {
       });
 
       const orderRef = db.collection("orders").doc();
+      const buyerDiscordId = String(uData.discordId || decoded.discordId || "").trim() || null;
       tx.set(orderRef, {
         uid,
         buyer: buyerName,
+        discordId: buyerDiscordId,
         pid,
         qty,
         title: pData.title || "Product Key",
@@ -257,7 +288,8 @@ export default async function handler(req, res) {
         title: pData.title || "Product Key",
         guide: pData.guide || "",
         buyer: buyerName,
-        discordId: String(uData.discordId || decoded.discordId || "").trim() || null
+        discordId: buyerDiscordId,
+        leftAfter: Math.max(0, total - (next + qty))
       };
     });
 
@@ -323,6 +355,7 @@ export default async function handler(req, res) {
         tx.set(db.collection("orders").doc(), {
           uid,
           buyer: result.buyer,
+          discordId: result.discordId,
           pid,
           qty: result.qty,
           title: result.title,
@@ -371,6 +404,9 @@ export default async function handler(req, res) {
     }
 
     await sendSalesWebhook(db, finalResult);
+    if (typeof finalResult.leftAfter === "number" && finalResult.leftAfter <= 3) {
+      await sendLowStockWebhook(db, finalResult.title, finalResult.leftAfter);
+    }
 
     return res.status(200).json({ ok: true, ...finalResult });
   } catch (err) {
