@@ -213,6 +213,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, scripts: Array.isArray(data.scripts) ? data.scripts : [] });
     }
 
+    // 6. ลบรีวิวสแปม
+    if (action === "deleteReview") {
+      const reviewId = String(req.body?.reviewId || "").trim();
+      if (!reviewId) return res.status(400).json({ error: "ไม่พบรหัสรีวิว" });
+      await db.collection("reviews").doc(reviewId).delete();
+      return res.status(200).json({ ok: true, deleted: reviewId });
+    }
+
     return res.status(400).json({ error: "คำสั่งไม่ถูกต้อง" });
   } catch (err) {
     return res.status(err.status || 400).json({ error: err.message || "ดำเนินการไม่สำเร็จ" });
