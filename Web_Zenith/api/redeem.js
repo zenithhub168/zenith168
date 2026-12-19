@@ -275,18 +275,53 @@ export default async function handler(req, res) {
             reportStatus: "none",
             at: FieldValue.serverTimestamp()
           });
-        } catch {
+        } catch (apiErr) {
+          const day = todayKey();
           const refunded = await db.runTransaction(async (tx) => {
-            const uS = await tx.get(userRef);
-            const cur = uS.exists ? (Number(uS.data().balance) || 0) : 0;
-            const nb = Math.round((cur + out.paid) * 100) / 100;
-            tx.set(userRef, { balance: nb, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+            const pRef = db.collection("products").doc(sp.pid);
+            const [uS, pS, bS, sS] = await Promise.all([
+              tx.get(userRef),
+              tx.get(pRef),
+              tx.get(boxRef),
+              tx.get(statsRef)
+            ]);
+            let nb = 0;
+            if (uS.exists) {
+              const cur = Number(uS.data().balance) || 0;
+              const curSpent = Number(uS.data().totalSpent) || 0;
+              nb = Math.round((cur + out.paid) * 100) / 100;
+              tx.set(userRef, {
+                balance: nb,
+                totalSpent: Math.max(0, Math.round((curSpent - out.paid) * 100) / 100),
+                updatedAt: FieldValue.serverTimestamp()
+              }, { merge: true });
+            }
+            if (pS.exists) {
+              tx.update(pRef, { next: Math.max(0, (Number(pS.data().next) || 0) - 1) });
+            }
+            if (bS.exists) {
+              tx.update(boxRef, { totalSpins: Math.max(0, (Number(bS.data().totalSpins) || 0) - 1) });
+            }
+            if (sS.exists) {
+              const prev = sS.data();
+              const prevDay = Number(prev.dailyRevenue?.[day]) || 0;
+              tx.set(statsRef, {
+                totalOrders: Math.max(0, (Number(prev.totalOrders) || 0) - 1),
+                totalRevenue: Math.max(0, Math.round(((Number(prev.totalRevenue) || 0) - out.paid) * 100) / 100),
+                dailyRevenue: {
+                  ...(prev.dailyRevenue || {}),
+                  [day]: Math.max(0, Math.round((prevDay - out.paid) * 100) / 100)
+                },
+                updatedAt: FieldValue.serverTimestamp()
+              }, { merge: true });
+            }
             return nb;
           });
           out.prizeType = "credit";
           out.creditWon = out.paid;
           out.prizeLabel = `สร้างคีย์ API ไม่สำเร็จ • คืนเครดิต ฿${out.paid.toFixed(2)}`;
           out.newBalance = refunded;
+          out.apiError = apiErr?.message || "";
         }
       }
 
