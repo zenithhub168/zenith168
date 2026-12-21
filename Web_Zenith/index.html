@@ -4829,6 +4829,7 @@
                   <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-top:18px;"><input type="checkbox" id="pFeatured" /><span>ปักหมุดสินค้าแนะนำ</span></label>
                 </div>
                 <div class="field"><label for="pImage">ลิงก์รูปปกสินค้า</label><input id="pImage" class="input" /></div>
+                <div class="field"><label for="pYoutubeUrl">ลิงก์คลิป YouTube รีวิว/ตัวอย่างสินค้า (ไม่บังคับ)</label><input id="pYoutubeUrl" class="input" placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..." /></div>
                 <div class="field"><label for="pGuide">คู่มือ / ลิงก์สคริปต์หลังซื้อ</label><textarea id="pGuide" class="textarea" style="min-height:70px;"></textarea></div>
                 <div class="field">
                   <label for="pKeyMode">วิธีส่งคีย์</label>
@@ -4889,6 +4890,7 @@
                     <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-top:18px;"><input type="checkbox" id="epFeatured" ${ep.featured ? "checked" : ""} /><span>ปักหมุดสินค้าแนะนำ</span></label>
                   </div>
                   <div class="field"><label for="epImage">รูปปกสินค้า</label><input id="epImage" class="input" value="${esc(ep.imageUrl || "")}" /></div>
+                  <div class="field"><label for="epYoutubeUrl">ลิงก์คลิป YouTube รีวิว/ตัวอย่างสินค้า (ไม่บังคับ)</label><input id="epYoutubeUrl" class="input" placeholder="https://www.youtube.com/watch?v=... หรือ https://youtu.be/..." value="${esc(ep.youtubeUrl || "")}" /></div>
                   <div class="field"><label for="epGuide">คู่มือ / ลิงก์สคริปต์หลังซื้อ</label><textarea id="epGuide" class="textarea" style="min-height:70px;">${esc(ep.guide || "")}</textarea></div>
                   <div class="field">
                     <label for="epKeyMode">วิธีส่งคีย์</label>
@@ -5207,6 +5209,27 @@
       `;
     }
 
+    function getYoutubeEmbedUrl(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      let id = "";
+      try {
+        const u = new URL(s);
+        const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+        if (host === "youtu.be") {
+          id = u.pathname.slice(1).split("/")[0];
+        } else if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+          if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+          else if (u.pathname.startsWith("/embed/")) id = u.pathname.slice(7).split("/")[0];
+          else if (u.pathname.startsWith("/shorts/")) id = u.pathname.slice(8).split("/")[0];
+          else if (u.pathname.startsWith("/live/")) id = u.pathname.slice(6).split("/")[0];
+        }
+      } catch {
+        return "";
+      }
+      return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}?rel=0` : "";
+    }
+
     function renderProductDetail(pid) {
       if (!state.productsLoaded) {
         return `<div class="product-shell"><div class="empty-state">กำลังโหลดข้อมูลสินค้า...</div></div>`;
@@ -5277,6 +5300,20 @@
 
       const imgSrc = p.imageUrl || "./ZenithHubLogo.png";
       const isLogo = !p.imageUrl;
+      const ytEmbedUrl = getYoutubeEmbedUrl(p.youtubeUrl);
+      const ytSectionHtml = ytEmbedUrl
+        ? `
+          <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-weight:700; font-size:1rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9333ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span>วิดีโอตัวอย่างสินค้า</span>
+            </div>
+            <div style="position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:#000;">
+              <iframe src="${esc(ytEmbedUrl)}" title="${esc(p.title)} video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="position:absolute; inset:0; width:100%; height:100%; border:0;"></iframe>
+            </div>
+          </div>
+        `
+        : "";
 
       return `
         <div class="product-shell">
@@ -5339,6 +5376,7 @@
               </div>
             </div>
           </div>
+          ${ytSectionHtml}
         </div>
       `;
     }
@@ -6729,6 +6767,7 @@
       const price = Math.max(0, Math.round((Number(document.getElementById("pPrice").value) || 0) * 100) / 100);
       const chips = document.getElementById("pChips").value.split(",").map((s) => s.trim()).filter(Boolean);
       const imageUrl = document.getElementById("pImage").value.trim();
+      const youtubeUrl = document.getElementById("pYoutubeUrl")?.value.trim() || "";
       const guide = document.getElementById("pGuide")?.value.trim() || "";
       const keyMode = document.getElementById("pKeyMode")?.value === "zenith_api" ? "zenith_api" : "manual";
       const zenithScriptId = document.getElementById("pZenithScriptId")?.value.trim() || "";
@@ -6766,6 +6805,7 @@
           price,
           chips,
           imageUrl,
+          youtubeUrl,
           guide,
           keyMode,
           zenithScriptId,
@@ -6811,6 +6851,7 @@
       const price = Math.max(0, Math.round((Number(document.getElementById("epPrice").value) || 0) * 100) / 100);
       const chips = document.getElementById("epChips").value.split(",").map((s) => s.trim()).filter(Boolean);
       const imageUrl = document.getElementById("epImage").value.trim();
+      const youtubeUrl = document.getElementById("epYoutubeUrl")?.value.trim() || "";
       const guide = document.getElementById("epGuide")?.value.trim() || "";
       const keyMode = document.getElementById("epKeyMode")?.value === "zenith_api" ? "zenith_api" : "manual";
       const zenithScriptId = document.getElementById("epZenithScriptId")?.value.trim() || "";
@@ -6850,6 +6891,7 @@
           price,
           chips,
           imageUrl,
+          youtubeUrl,
           guide,
           keyMode,
           zenithScriptId,
