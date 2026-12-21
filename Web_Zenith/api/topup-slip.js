@@ -73,21 +73,42 @@ function parseThaiSlipQr(payload) {
   };
 }
 
+function dataUrlToBlob(dataUrl) {
+  const m = String(dataUrl || "").match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!m) throw new Error("รูปแบบรูปสลิปไม่ถูกต้อง");
+  const mime = m[1];
+  const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+  const buf = Buffer.from(m[2], "base64");
+  return { blob: new Blob([buf], { type: mime }), filename: `slip.${ext}` };
+}
+
 async function verifyWithXepht({ image_base64, amount, receiver_account, receiver_name, customer_id }) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
+  const fd = new FormData();
+  const { blob, filename } = dataUrlToBlob(image_base64);
+  fd.append("file", blob, filename);
+
+  if (amount > 0) fd.append("amount", String(amount));
+  if (receiver_account) fd.append("receiver_account", receiver_account);
+  if (receiver_name) fd.append("receiver_name", receiver_name);
+  if (customer_id) fd.append("customer_id", customer_id);
+
   if (process.env.XEPHT_API_KEY) {
     headers["X-Api-Key"] = process.env.XEPHT_API_KEY;
+  } else {
+    try {
+      const tRes = await fetch("https://slip.xepht.com/api/v1/demo/ticket", { cache: "no-store" });
+      const tJson = await tRes.json().catch(() => ({}));
+      if (tJson?.ticket) fd.append("demo_ticket", String(tJson.ticket));
+    } catch {
+      // ส่งต่อโดยไม่มี ticket เพื่อให้ API ตอบข้อความ error ที่ชัดเจน
+    }
   }
-  const body = { image_base64 };
-  if (amount > 0) body.amount = amount;
-  if (receiver_account) body.receiver_account = receiver_account;
-  if (receiver_name) body.receiver_name = receiver_name;
-  if (customer_id) body.customer_id = customer_id;
 
   const res = await fetch("https://slip.xepht.com/api/v1/slips/verify", {
     method: "POST",
     headers,
-    body: JSON.stringify(body)
+    body: fd
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.code !== "VERIFIED") {
@@ -196,7 +217,7 @@ export default async function handler(req, res) {
         customer_id: safeCustomerId
       });
 
-      if (xephtJson?.data?.is_duplicate === true) {
+      if (xephtJson?.data?.is_duplicate === true || xephtJson?.data?.is_retry === true) {
         return res.status(400).json({ error: "สลิปใบนี้ถูกใช้งานไปแล้ว" });
       }
 
