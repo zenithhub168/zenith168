@@ -3598,7 +3598,7 @@
                 <span class="pill">${esc(g.badge || "Lucky Draw")}</span>
               </div>
               <div class="chips" style="margin-top:10px;">
-                ${g.winners.map((w, i) => `<span class="pill" style="background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.35); color:#fde68a;">#${i + 1} @${esc(w.discordUsername)}</span>`).join("")}
+                ${g.winners.map((w, i) => `<span class="pill" style="background:rgba(245,158,11,0.14); border-color:rgba(245,158,11,0.35); color:#d97706;">#${i + 1} @${esc(w.discordUsername)}</span>`).join("")}
               </div>
             </a>
           `).join("");
@@ -3661,7 +3661,7 @@
         if (winnersList.length > 0) {
           actionHtml = `
             <div class="claimed-box" style="border-color:rgba(245,158,11,0.4); background:rgba(245,158,11,0.08);">
-              <div style="font-size:0.92rem; color:#fde68a; font-weight:700; margin-bottom:8px;">ผู้โชคดีที่ได้รับรางวัล</div>
+              <div style="font-size:0.92rem; color:#d97706; font-weight:700; margin-bottom:8px;">ผู้โชคดีที่ได้รับรางวัล</div>
               ${winnersList.map((w, i) => `
                 <div class="key-row" style="margin-top:6px;">
                   <span class="key-code">#${i + 1} @${esc(w.discordUsername)}</span>
@@ -3726,7 +3726,7 @@
       const claimedHtml = state.lastClaimedResult && state.lastClaimedResult.gid === g.id
         ? `
           <div class="claimed-box">
-            <div style="font-size:0.86rem; color:#86efac; font-weight:600;">รับคีย์สำเร็จ! บันทึกลง Inbox แล้ว</div>
+            <div style="font-size:0.86rem; color:#16a34a; font-weight:600;">รับคีย์สำเร็จ! บันทึกลง Inbox แล้ว</div>
             <div class="key-row">
               <span class="key-code">${esc(state.lastClaimedResult.key)}</span>
               <button class="btn btn-sm" data-copy="${esc(state.lastClaimedResult.key)}">Copy</button>
@@ -4379,7 +4379,7 @@
               <div class="admin-row">
                 <div>
                   <div style="font-weight:600;">${p.featured ? `<span style="display:inline-block; background:#f59e0b; color:#fff; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:999px; margin-right:6px;">แนะนำ</span>` : ""}${esc(p.title)} <span style="color:#c084fc;">(฿${price.toFixed(2)})</span></div>
-                  <div class="muted">${esc(p.category || p.badge)} • ลำดับ ${Number(p.sortOrder) || 0} • ${isApi ? `Zenith Key API (${esc(p.zenithScriptId || "-")}) • ขายแล้ว ${Number(p.next) || 0}` : `สต็อก ${left}/${total}`} • ${p.open ? "ขายอยู่" : "พักการขาย"}</div>
+                  <div class="muted">${esc(p.category || p.badge)} • ลำดับ ${p.sortOrder !== undefined && p.sortOrder !== null ? Number(p.sortOrder) : 100} • ${isApi ? `Zenith Key API (${esc(p.zenithScriptId || "-")}) • ขายแล้ว ${Number(p.next) || 0}` : `สต็อก ${left}/${total}`} • ${p.open ? "ขายอยู่" : "พักการขาย"}</div>
                 </div>
                 <div class="admin-actions">
                   ${isApi ? "" : `<button class="btn btn-sm" data-pviewkeys="${esc(p.id)}">ดูคีย์คงเหลือ</button>`}
@@ -4571,7 +4571,7 @@
                 </div>
                 <div class="admin-actions">
                   ${isRaffle
-                ? `<button class="btn btn-sm" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.4); color:#fde68a;" data-draw="${esc(g.id)}">สุ่มผู้โชคดี</button>
+                ? `<button class="btn btn-sm" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.4); color:#d97706;" data-draw="${esc(g.id)}">สุ่มผู้โชคดี</button>
                        ${Array.isArray(g.winners) && g.winners.length > 0 ? `<button class="btn btn-sm" data-reroll="${esc(g.id)}">Reroll</button>` : ""}`
                 : `<button class="btn btn-sm" data-viewkeys="${esc(g.id)}">ดูคีย์คงเหลือ</button>`}
                   <button class="btn btn-sm" data-edit="${esc(g.id)}">แก้ไข</button>
@@ -4886,7 +4886,7 @@
                   <div class="field"><label for="epChips">แท็ก</label><input id="epChips" class="input" value="${esc(chipsText)}" /></div>
                   <div class="field"><label for="epCategory">หมวดหมู่</label><input id="epCategory" class="input" value="${esc(ep.category || "")}" /></div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center;">
-                    <div class="field"><label for="epSortOrder">ลำดับการแสดงผล (น้อยอยู่ก่อน)</label><input id="epSortOrder" type="number" class="input" value="${Number(ep.sortOrder) || 100}" /></div>
+                    <div class="field"><label for="epSortOrder">ลำดับการแสดงผล (น้อยอยู่ก่อน)</label><input id="epSortOrder" type="number" class="input" value="${ep.sortOrder !== undefined && ep.sortOrder !== null ? Number(ep.sortOrder) : 100}" /></div>
                     <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-top:18px;"><input type="checkbox" id="epFeatured" ${ep.featured ? "checked" : ""} /><span>ปักหมุดสินค้าแนะนำ</span></label>
                   </div>
                   <div class="field"><label for="epImage">รูปปกสินค้า</label><input id="epImage" class="input" value="${esc(ep.imageUrl || "")}" /></div>
@@ -5386,7 +5386,7 @@
         return `
           <div class="page-header">
             <h1>Top-up Wallet</h1>
-            <p>เติมเงินเข้าระบบอัตโนมัติผ่าน PromptPay (เช็กสลิป EasySlip) หรือซองอั่งเปา TrueMoney</p>
+            <p>เติมเงินเข้าระบบอัตโนมัติผ่าน PromptPay (ตรวจสอบสลิปอัตโนมัติ) หรือซองอั่งเปา TrueMoney</p>
           </div>
           <div class="stack">
             <div class="empty-state" style="display:flex; flex-direction:column; align-items:center; gap:14px;">
@@ -5430,7 +5430,7 @@
             <h2 style="font-size:1.08rem; margin-bottom:12px;">สถานะสลิปที่ส่งตรวจสอบ</h2>
             <div class="stack">
               ${state.myPendingSlips.slice(0, 5).map((s) => {
-          const stColor = s.status === "approved" ? "#86efac" : s.status === "rejected" ? "#fca5a5" : "#fde68a";
+          const stColor = s.status === "approved" ? "#16a34a" : s.status === "rejected" ? "#dc2626" : "#d97706";
           const stText = s.status === "approved" ? "อนุมัติแล้ว" : s.status === "rejected" ? `ถูกปฏิเสธ${s.reason ? ` (${esc(s.reason)})` : ""}` : "รอแอดมินตรวจสอบ";
           return `
                   <div class="admin-row">
@@ -6090,33 +6090,6 @@
           state.statusMsg = null;
           render();
         });
-        document.getElementById("openPaymentModalBtn")?.addEventListener("click", () => {
-          state.adminModal = "payment";
-          state.statusMsg = null;
-          render();
-        });
-        document.getElementById("openPendingSlipsBtn")?.addEventListener("click", () => {
-          state.adminModal = "pendingSlips";
-          state.statusMsg = null;
-          render();
-        });
-        document.getElementById("openReportsModalBtn")?.addEventListener("click", () => {
-          state.adminModal = "reports";
-          state.statusMsg = null;
-          render();
-        });
-        document.getElementById("openUsersModalBtn")?.addEventListener("click", async () => {
-          state.adminModal = "users";
-          state.statusMsg = null;
-          await loadAdminUsers();
-          render();
-        });
-        document.getElementById("openCouponsModalBtn")?.addEventListener("click", async () => {
-          state.adminModal = "coupons";
-          state.statusMsg = null;
-          await loadAdminCouponsAndCodes();
-          render();
-        });
         document.querySelectorAll("[data-rep-resolve]").forEach((btn) => {
           btn.addEventListener("click", () => handleResolveReport(btn.getAttribute("data-rep-resolve"), "resolved"));
         });
@@ -6155,16 +6128,6 @@
         });
         document.getElementById("openCreateModalBtn")?.addEventListener("click", () => {
           state.adminModal = "create";
-          state.statusMsg = null;
-          render();
-        });
-        document.getElementById("openWebhookModalBtn")?.addEventListener("click", () => {
-          state.adminModal = "webhook";
-          state.statusMsg = null;
-          render();
-        });
-        document.getElementById("openPopupModalBtn")?.addEventListener("click", () => {
-          state.adminModal = "popup";
           state.statusMsg = null;
           render();
         });
@@ -6232,13 +6195,6 @@
         if (editForm) {
           editForm.addEventListener("submit", handleEditGiveaway);
         }
-        const cancelEditBtn = document.getElementById("cancelEditBtn");
-        if (cancelEditBtn) {
-          cancelEditBtn.addEventListener("click", () => {
-            state.editingId = null;
-            render();
-          });
-        }
         document.querySelectorAll("[data-draw]").forEach((btn) => {
           btn.addEventListener("click", () => handleDrawWinners(btn.getAttribute("data-draw"), false));
         });
@@ -6247,10 +6203,6 @@
         });
         document.querySelectorAll("[data-viewkeys]").forEach((btn) => {
           btn.addEventListener("click", () => handleViewRemainingKeys(btn.getAttribute("data-viewkeys")));
-        });
-        document.getElementById("closeViewKeysBtn")?.addEventListener("click", () => {
-          state.viewingKeys = null;
-          render();
         });
         document.querySelectorAll("[data-edit]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -6676,8 +6628,13 @@
       state.busyTopup = true;
       render();
       try {
-        const qrPayload = await decodeQrFromFile(file);
-        if (!qrPayload) {
+        let qrPayload = "";
+        try {
+          qrPayload = (await decodeQrFromFile(file)) || "";
+        } catch {
+          qrPayload = "";
+        }
+        if (mode !== "xepht" && !qrPayload) {
           throw new Error("ไม่พบ QR Code ในรูปสลิป กรุณาใช้รูปสลิปต้นฉบับที่เห็น QR ชัดเจน");
         }
         const slipPreview = isManual ? await compressSlipPreview(file, 540, 0.72) : "";
@@ -6762,7 +6719,8 @@
       const title = document.getElementById("pTitle").value.trim();
       const badge = document.getElementById("pBadge").value.trim();
       const category = document.getElementById("pCategory")?.value.trim() || "";
-      const sortOrder = Number(document.getElementById("pSortOrder")?.value) || 100;
+      const rawSortVal = document.getElementById("pSortOrder")?.value;
+      const sortOrder = rawSortVal !== "" && rawSortVal !== undefined && Number.isFinite(Number(rawSortVal)) ? Number(rawSortVal) : 100;
       const featured = Boolean(document.getElementById("pFeatured")?.checked);
       const price = Math.max(0, Math.round((Number(document.getElementById("pPrice").value) || 0) * 100) / 100);
       const chips = document.getElementById("pChips").value.split(",").map((s) => s.trim()).filter(Boolean);
@@ -6846,7 +6804,8 @@
       const title = document.getElementById("epTitle").value.trim();
       const badge = document.getElementById("epBadge").value.trim();
       const category = document.getElementById("epCategory")?.value.trim() || "";
-      const sortOrder = Number(document.getElementById("epSortOrder")?.value) || 100;
+      const rawEpSortVal = document.getElementById("epSortOrder")?.value;
+      const sortOrder = rawEpSortVal !== "" && rawEpSortVal !== undefined && Number.isFinite(Number(rawEpSortVal)) ? Number(rawEpSortVal) : 100;
       const featured = Boolean(document.getElementById("epFeatured")?.checked);
       const price = Math.max(0, Math.round((Number(document.getElementById("epPrice").value) || 0) * 100) / 100);
       const chips = document.getElementById("epChips").value.split(",").map((s) => s.trim()).filter(Boolean);
